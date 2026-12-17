@@ -63,10 +63,19 @@ export interface SosItem {
   lng: number | null
   accuracy: number | null
   created_at: string
+  handled: boolean
   has_photo: boolean
   name: string
   roll: string
   building: string
+}
+
+/** My help request / SOS that security marked handled, waiting for me to confirm I'm safe */
+export interface Rescue {
+  id: number
+  alert_id: number | null
+  status: 'help' | 'sos'
+  updated_at: string
 }
 
 export interface TrackerData {

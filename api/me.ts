@@ -1,6 +1,7 @@
 import { route, body, str, num } from './_lib/http.js'
 import { sql } from './_lib/db.js'
 import { ownDevice, requireUser } from './_lib/auth.js'
+import { AWAITING_SAFE } from './_lib/push.js'
 import { ALL_CAMPUS } from '../shared/campus.js'
 
 type DeviceRow = { id: string; building: string }
@@ -31,7 +32,14 @@ export default route({
           [alert.id, d.id]
         )
       : []
-    return { alert, checkin: checkin ?? null, user }
+    // Security reached me and marked my help request / SOS handled: they're waiting for "I'm safe"
+    const [rescue] = await sql(
+      `SELECT c.id, c.alert_id, c.status, c.updated_at FROM checkins c
+       WHERE c.device_id = $1 AND ${AWAITING_SAFE}
+       ORDER BY c.updated_at DESC LIMIT 1`,
+      [d.id]
+    )
+    return { alert, checkin: checkin ?? null, rescue: rescue ?? null, user }
   },
 
   /**

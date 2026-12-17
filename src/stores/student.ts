@@ -7,7 +7,7 @@ import { currentPushState, enablePush, getPosition, showLocalNotification, type 
 import { isNative, PUBLIC_ORIGIN, Safety, type ProtectionStatus } from '@/lib/native'
 import { session, type Session, type SessionUser } from '@/lib/session'
 import { ALL_CAMPUS } from '../../shared/campus'
-import type { Alert, Checkin, Profile } from '@/types'
+import type { Alert, Checkin, Profile, Rescue } from '@/types'
 
 const POLL_MS = 5000
 /** Location is shared while signed in: this often normally… */
@@ -32,6 +32,8 @@ export const useStudent = defineStore('student', () => {
   const sharingLocation = ref(false)
   const location = ref<'unknown' | 'granted' | 'prompt' | 'denied'>('unknown')
   const lastLocationAt = ref<number | null>(null)
+  /** Security marked my help request / SOS handled and is waiting for me to say I'm safe */
+  const rescue = ref<Rescue | null>(null)
 
   /** The alert that applies to me: campus-wide, or aimed at my building. */
   const current = computed(
@@ -52,6 +54,7 @@ export const useStudent = defineStore('student', () => {
     profile.value = null
     alerts.value = []
     mine.value = {}
+    rescue.value = null
   }
 
   async function register(p: Profile) {
@@ -150,6 +153,51 @@ export const useStudent = defineStore('student', () => {
     }
   }
 
+  /**
+   * After security marks my request handled, keep asking every 45 s until I confirm
+   * I'm safe. (On Android the native service does this, even when the app is closed.)
+   */
+  let lastRescueRemind = 0
+  function watchRescue(r: Rescue | null) {
+    rescue.value = r
+    if (!r) {
+      lastRescueRemind = 0
+      return
+    }
+    if (isNative) return
+    const now = Date.now()
+    if (now - lastRescueRemind >= REMIND_MS) {
+      lastRescueRemind = now
+      navigator.vibrate?.([300, 120, 300])
+      showLocalNotification(
+        'Are you safe now?',
+        'Security marked your request as handled. Tap “I’m safe” so they can close it.',
+        `rescue-${r.id}`
+      )
+    }
+  }
+
+  /** "I'm safe" after security has reached me. Also answers the live alert, if there is one. */
+  async function confirmSafe() {
+    const r = rescue.value
+    if (!r) return
+    const alertId = r.alert_id ?? current.value?.id
+    const res = await withRegistration(() =>
+      api<Checkin | { confirmed: number }>('/api/checkins', {
+        method: 'POST',
+        body: {
+          deviceId,
+          status: 'safe',
+          ...(alertId ? { alertId } : {}),
+          ...(lastPos ? { lat: lastPos.lat, lng: lastPos.lng, accuracy: lastPos.accuracy } : {})
+        }
+      })
+    )
+    if (alertId && 'status' in res) mine.value[alertId] = res
+    rescue.value = null
+    lastRescueRemind = 0
+  }
+
   async function refresh() {
     if (!user.value || !profile.value) return
     try {
@@ -158,11 +206,14 @@ export const useStudent = defineStore('student', () => {
         queued.value = outbox.size()
       }
       const me = await withRegistration(() =>
-        api<{ alert: Alert | null; checkin: Checkin | null }>(`/api/me?deviceId=${encodeURIComponent(deviceId)}`)
+        api<{ alert: Alert | null; checkin: Checkin | null; rescue: Rescue | null }>(
+          `/api/me?deviceId=${encodeURIComponent(deviceId)}`
+        )
       )
       online.value = true
       lastSync.value = Date.now()
       alerts.value = me.alert ? [me.alert] : []
+      watchRescue(me.rescue ?? null)
       if (me.alert) {
         if (me.checkin) mine.value[me.alert.id] = me.checkin
         notifyIfNew(me.alert)
@@ -186,6 +237,7 @@ export const useStudent = defineStore('student', () => {
     const payload = { deviceId, alertId: a.id, status, ...extra, ...pos }
     const r = await withRegistration(() => sendOrQueue<Checkin>('/api/checkins', payload))
     sharingLocation.value = false
+    if (status === 'safe') rescue.value = null
     if (r.sent) {
       mine.value[a.id] = r.data
     } else {
@@ -211,14 +263,14 @@ export const useStudent = defineStore('student', () => {
    * SOS must feel instant: send straight away with the location we already have
    * (shared every minute), and only wait briefly for GPS if we have nothing recent.
    */
-  async function sos() {
+  async function sos(note = 'SOS button') {
     navigator.vibrate?.(400)
     lastSos.value = { at: Date.now(), queued: false }
     const recent = lastPos && Date.now() - lastPos.at < 3 * 60_000 ? lastPos : null
     const pos = recent ?? (await getPosition(2500))
     const loc = pos ? { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy } : {}
     const r = await withRegistration(() =>
-      sendOrQueue('/api/checkins', { deviceId, alertId: null, status: 'sos', note: 'SOS button', ...loc })
+      sendOrQueue('/api/checkins', { deviceId, alertId: null, status: 'sos', note, ...loc })
     )
     queued.value = outbox.size()
     lastSos.value = { at: Date.now(), queued: !r.sent }
@@ -261,6 +313,8 @@ export const useStudent = defineStore('student', () => {
     sharingLocation,
     location,
     lastLocationAt,
+    rescue,
+    confirmSafe,
     shareLocation,
     signIn,
     signOut,

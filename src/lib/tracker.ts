@@ -2,7 +2,8 @@
 import { ALL_CAMPUS, BUILDINGS } from '../../shared/campus'
 import type { Alert, Checkin, Device } from '@/types'
 
-export type PersonStatus = 'safe' | 'help' | 'pending'
+/** handled = asked for help, security marked it handled, but they haven't said they're safe yet */
+export type PersonStatus = 'safe' | 'help' | 'handled' | 'pending'
 
 export interface Person extends Device {
   state: PersonStatus
@@ -14,6 +15,7 @@ export interface BuildingRow {
   total: number
   safe: number
   help: number
+  handled: number
   pending: number
 }
 
@@ -21,6 +23,7 @@ export interface Summary {
   total: number
   safe: number
   help: number
+  handled: number
   pending: number
   /** % of people in scope who have answered */
   responseRate: number
@@ -37,7 +40,7 @@ export function summarize(alert: Alert | null, devices: Device[], checkins: Chec
 
   const people: Person[] = inScope.map((d) => {
     const c = byDevice.get(d.id) ?? null
-    const state: PersonStatus = !c ? 'pending' : c.status === 'safe' ? 'safe' : 'help'
+    const state: PersonStatus = !c ? 'pending' : c.status === 'safe' ? 'safe' : c.handled ? 'handled' : 'help'
     return { ...d, state, checkin: c }
   })
 
@@ -51,6 +54,7 @@ export function summarize(alert: Alert | null, devices: Device[], checkins: Chec
         total: list.length,
         safe: count('safe', list),
         help: count('help', list),
+        handled: count('handled', list),
         pending: count('pending', list)
       }
     })
@@ -62,6 +66,7 @@ export function summarize(alert: Alert | null, devices: Device[], checkins: Chec
     total,
     safe: count('safe'),
     help: count('help'),
+    handled: count('handled'),
     pending: count('pending'),
     responseRate: total ? Math.round((answered / total) * 100) : 0,
     buildings,

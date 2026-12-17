@@ -48,11 +48,24 @@ async function answer(status: 'safe' | 'help', extra = {}) {
   }
 }
 
-async function fireSos() {
+const confirming = ref(false)
+async function confirmSafe() {
+  confirming.value = true
+  try {
+    await s.confirmSafe()
+    toast.ok('Thanks — security knows you’re safe')
+  } catch (e) {
+    toast.err(e instanceof Error ? e.message : 'Could not send — try again')
+  } finally {
+    confirming.value = false
+  }
+}
+
+async function fireSos(note?: string) {
   // Confirm immediately; the request goes out in the background
   toast.ok('SOS sent — security has your location')
   try {
-    await s.sos()
+    await s.sos(note)
     if (s.lastSos?.queued) toast.show('No signal — SOS saved, it sends the moment you’re back online', 'info')
   } catch (e) {
     toast.err(e instanceof Error ? `SOS failed: ${e.message}` : 'SOS failed — call campus security')
@@ -114,6 +127,27 @@ async function fireSos() {
           <button class="link mono" @click="s.signOut()">sign out</button>
         </span>
       </div>
+
+      <!-- Security reached me: confirm I'm safe so they can close the case -->
+      <section v-if="s.rescue" class="mirror pad stack rescue" role="alert" aria-labelledby="rescue">
+        <h3 id="rescue">Are you safe now?</h3>
+        <p class="muted">
+          Security marked your {{ s.rescue.status === 'sos' ? 'SOS' : 'help request' }} as handled. Tap below once
+          you’re safe. We’ll keep reminding you every 45 seconds until you do.
+        </p>
+        <div class="row wrap">
+          <button class="btn btn--safe grow" :disabled="confirming" @click="confirmSafe">
+            {{ confirming ? 'Sending…' : 'I’m safe' }}
+          </button>
+          <button
+            class="btn btn--help"
+            :disabled="confirming"
+            @click="fireSos('Still need help after security arrived')"
+          >
+            I still need help
+          </button>
+        </div>
+      </section>
 
       <!-- Active alert -->
       <template v-if="s.current">
@@ -383,6 +417,15 @@ async function fireSos() {
 }
 .sharing {
   color: var(--warn);
+}
+.rescue {
+  border-color: color-mix(in srgb, var(--handled) 55%, transparent);
+  box-shadow:
+    inset 4px 0 0 var(--handled),
+    0 0 28px color-mix(in srgb, var(--handled) 25%, transparent);
+}
+.rescue h3 {
+  color: var(--handled);
 }
 .locbar {
   display: flex;

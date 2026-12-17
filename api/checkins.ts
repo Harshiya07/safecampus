@@ -42,7 +42,19 @@ export default route({
       return row
     }
 
+    // "I'm safe" also closes any help request / SOS that security has handled
+    const confirmed =
+      status === 'safe'
+        ? await sql(
+            `UPDATE checkins SET confirmed_at = now()
+             WHERE device_id = $1 AND status IN ('help', 'sos') AND handled AND confirmed_at IS NULL
+             RETURNING id`,
+            [deviceId]
+          )
+        : []
+
     const alertId = int(b.alertId)
+    if (!alertId && confirmed.length) return { confirmed: confirmed.length }
     if (!alertId) throw new HttpError(400, 'alertId is required')
     const [alert] = await sql(`SELECT id FROM alerts WHERE id = $1 AND status = 'active'`, [alertId])
     if (!alert) throw new HttpError(409, 'This alert is no longer active')
@@ -56,7 +68,7 @@ export default route({
          lat = COALESCE(EXCLUDED.lat, checkins.lat), lng = COALESCE(EXCLUDED.lng, checkins.lng),
          accuracy = COALESCE(EXCLUDED.accuracy, checkins.accuracy),
          photo = COALESCE(EXCLUDED.photo, checkins.photo),
-         handled = FALSE, updated_at = now()
+         handled = FALSE, confirmed_at = NULL, nudged_at = NULL, updated_at = now()
        RETURNING ${PUBLIC_COLS}`,
       [alertId, deviceId, status, note, ...loc, photo]
     )
@@ -75,7 +87,7 @@ export default route({
   PATCH: async (req) => {
     requireAdmin(req)
     const [row] = await sql(
-      `UPDATE checkins SET handled = TRUE, updated_at = now() WHERE id = $1 RETURNING ${PUBLIC_COLS}`,
+      `UPDATE checkins SET handled = TRUE, nudged_at = NULL, updated_at = now() WHERE id = $1 RETURNING ${PUBLIC_COLS}`,
       [int(req.query.id)]
     )
     if (!row) throw new HttpError(404, 'Not found')

@@ -13,7 +13,9 @@ public class ActionReceiver extends BroadcastReceiver {
 
     static PendingIntent pending(Context c, String status, int alertId) {
         Intent i = new Intent(c, ActionReceiver.class).putExtra("status", status).putExtra("alertId", alertId);
-        return PendingIntent.getBroadcast(c, status.equals("safe") ? 21 : 22, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        // Separate slots for alert buttons and post-rescue buttons (no alert), so neither overwrites the other
+        int code = (status.equals("safe") ? 21 : status.equals("help") ? 22 : 23) + (alertId > 0 ? 0 : 10);
+        return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     @Override
@@ -21,11 +23,13 @@ public class ActionReceiver extends BroadcastReceiver {
         String status = intent.getStringExtra("status");
         int alertId = intent.getIntExtra("alertId", -1);
         NotificationManagerCompat.from(c).cancel(SafetyService.ID_ALERT);
+        NotificationManagerCompat.from(c).cancel(SafetyService.ID_RESCUE);
         AlarmActivity.dismiss(c);
         PendingResult result = goAsync();
         new Thread(() -> {
             try {
-                Api.checkIn(c, alertId, status, "help".equals(status) ? "Asked for help from the lock screen" : null);
+                String note = "safe".equals(status) ? null : "sos".equals(status) ? "Still need help after security arrived" : "Asked for help from the lock screen";
+                Api.checkIn(c, alertId, status, note);
             } catch (Exception e) {
                 Log.w(SafetyService.TAG, "check-in from notification failed", e);
             } finally {
@@ -35,6 +39,6 @@ public class ActionReceiver extends BroadcastReceiver {
                 result.finish();
             }
         }).start();
-        Toast.makeText(c, "help".equals(status) ? "Help request sent to security" : "Marked safe. Thank you.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(c, "safe".equals(status) ? "Marked safe. Thank you." : "Help request sent to security", Toast.LENGTH_SHORT).show();
     }
 }

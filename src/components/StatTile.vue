@@ -1,5 +1,10 @@
 <script setup lang="ts">
-defineProps<{ label: string; value: number | string; tone?: 'safe' | 'help' | 'warn' | 'info'; hint?: string }>()
+defineProps<{
+  label: string
+  value: number | string
+  tone?: 'safe' | 'help' | 'handled' | 'warn' | 'info'
+  hint?: string
+}>()
 </script>
 
 <template>
@@ -29,6 +34,12 @@ defineProps<{ label: string; value: number | string; tone?: 'safe' | 'help' | 'w
 }
 .tile--safe {
   --tone: var(--safe);
+}
+.tile--handled {
+  --tone: var(--handled);
+}
+.tile--handled .num {
+  color: var(--handled);
 }
 .tile--help {
   --tone: var(--help);

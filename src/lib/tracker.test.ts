@@ -56,6 +56,14 @@ describe('summarize', () => {
     expect(summarize(alert('All campus'), devices, [chk('a', 'sos')]).help).toBe(1)
   })
 
+  it('shows a handled help request as handled until the student says they are safe', () => {
+    const c = { ...chk('a', 'help'), handled: true }
+    const s = summarize(alert('All campus'), devices, [c])
+    expect([s.help, s.handled, s.pending]).toEqual([0, 1, 3])
+    expect(s.people.find((p) => p.id === 'a')!.state).toBe('handled')
+    expect(summarize(alert('All campus'), devices, [{ ...c, status: 'safe' }]).safe).toBe(1)
+  })
+
   it('handles an empty roster', () => {
     expect(summarize(null, [], []).responseRate).toBe(0)
   })

@@ -57,6 +57,9 @@ const SCHEMA = [
      ADD COLUMN IF NOT EXISTS loc_acc DOUBLE PRECISION,
      ADD COLUMN IF NOT EXISTS loc_at TIMESTAMPTZ`,
   `ALTER TABLE alerts ADD COLUMN IF NOT EXISTS nudged_at TIMESTAMPTZ`,
+  // Help/SOS that security marked handled: when the student confirmed they're safe, and the last reminder
+  `ALTER TABLE checkins ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ`,
+  `ALTER TABLE checkins ADD COLUMN IF NOT EXISTS nudged_at TIMESTAMPTZ`,
   `CREATE TABLE IF NOT EXISTS otps (
      email TEXT PRIMARY KEY,
      code_hash TEXT NOT NULL,

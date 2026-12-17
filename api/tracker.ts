@@ -1,6 +1,6 @@
 import { route, requireAdmin, int } from './_lib/http.js'
 import { sql } from './_lib/db.js'
-import { remindNonResponders } from './_lib/push.js'
+import { AWAITING_SAFE, remindNonResponders, remindRescued } from './_lib/push.js'
 
 /** Seconds between "Are you safe?" reminders to students who haven't answered. */
 const REMIND_EVERY = 45
@@ -31,6 +31,17 @@ export default route({
       }
     }
 
+    // People security has reached but who haven't tapped "I'm safe": remind each every 45 s
+    // (the first one goes out on the next poll after "Handled")
+    const rescued = await sql<{ device_id: string; alert_id: number | null }>(
+      `UPDATE checkins c SET nudged_at = now()
+       WHERE ${AWAITING_SAFE}
+         AND (c.nudged_at IS NULL OR c.nudged_at < now() - make_interval(secs => $1))
+       RETURNING c.device_id, c.alert_id`,
+      [REMIND_EVERY - 3]
+    )
+    await remindRescued([...new Map(rescued.map((r) => [r.device_id, r])).values()])
+
     // Last known location, if the phone reported in the last 30 minutes
     const since = new Date(Date.now() - 30 * 60_000).toISOString()
     const [devices, checkins, sos] = await Promise.all([
@@ -51,10 +62,11 @@ export default route({
             [alert.id]
           )
         : Promise.resolve([]),
-      sql(`SELECT c.id, c.device_id, c.note, c.lat, c.lng, c.accuracy, c.created_at,
+      sql(`SELECT c.id, c.device_id, c.note, c.lat, c.lng, c.accuracy, c.created_at, c.handled,
              (c.photo IS NOT NULL) AS has_photo, d.name, d.roll, d.building
            FROM checkins c JOIN devices d ON d.id = c.device_id
-           WHERE c.status = 'sos' AND c.handled = FALSE AND c.created_at > now() - interval '24 hours'
+           WHERE c.status = 'sos' AND c.created_at > now() - interval '24 hours'
+             AND (c.handled = FALSE OR c.confirmed_at IS NULL)
            ORDER BY c.created_at DESC`)
     ])
     return { alert: alert ?? null, devices, checkins, sos, serverTime: new Date().toISOString() }

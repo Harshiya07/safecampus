@@ -86,7 +86,7 @@ final class Api {
         SharedPreferences p = prefs(c);
         JSONObject b = new JSONObject();
         b.put("deviceId", deviceId(c));
-        b.put("alertId", alertId);
+        if (alertId > 0) b.put("alertId", alertId);
         b.put("status", status);
         b.put("note", note);
         if (p.contains("lat")) {

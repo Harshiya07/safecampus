@@ -15,6 +15,8 @@
   --safe: #3ddc97;
   --help: #ff5a4e;
   --warn: #f5b841;
+  /* reached by security, waiting for the student's "I'm safe" */
+  --handled: #ff8a1f;
   --info: #8cc8ff;
 
   --glass: linear-gradient(
@@ -307,6 +309,9 @@ textarea.input {
 }
 .chip--safe {
   color: var(--safe);
+}
+.chip--handled {
+  color: var(--handled);
 }
 .chip--help,
 .chip--sos,

@@ -9,7 +9,7 @@ export interface MapPoint {
   id: string | number
   lat: number
   lng: number
-  tone: 'safe' | 'help' | 'sos' | 'pending' | 'person'
+  tone: 'safe' | 'help' | 'sos' | 'handled' | 'pending' | 'person'
   label: string
 }
 
@@ -120,6 +120,14 @@ watch(
   width: 12px;
   height: 12px;
   margin: 3px;
+}
+:deep(.pin--handled) {
+  background: var(--handled);
+  width: 16px;
+  height: 16px;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--handled) 35%, transparent),
+    0 0 14px var(--handled);
 }
 :deep(.pin--pending) {
   background: var(--warn);

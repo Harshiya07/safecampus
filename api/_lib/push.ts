@@ -14,7 +14,15 @@ function configure() {
   configured = true
 }
 
-type Payload = { title: string; body: string; severity: string; alertId: number; reminder?: boolean }
+type Payload = { title: string; body: string; severity: string; alertId: number; reminder?: boolean; rescue?: boolean }
+
+/**
+ * A help request or SOS that security marked handled, where the student hasn't
+ * confirmed they're safe yet. (Alias `c` = checkins.)
+ */
+export const AWAITING_SAFE = `c.status IN ('help', 'sos') AND c.handled AND c.confirmed_at IS NULL
+  AND c.updated_at > now() - interval '24 hours'
+  AND (c.alert_id IS NULL OR c.alert_id IN (SELECT id FROM alerts WHERE status = 'active'))`
 type Sub = { endpoint: string; sub: webpush.PushSubscription }
 
 /** Sends a push to every subscribed device (optionally only one building). Returns delivered count. */
@@ -47,6 +55,24 @@ export async function remindNonResponders(alert: { id: number; title: string; se
     alertId: alert.id,
     reminder: true
   })
+}
+
+/** "Are you safe now?" to students whose request was handled but who haven't confirmed. */
+export async function remindRescued(devices: { device_id: string; alert_id: number | null }[]) {
+  if (!pushEnabled() || !devices.length) return 0
+  let sent = 0
+  for (const d of devices) {
+    const subs = await sql<Sub>(`SELECT endpoint, sub FROM push_subs WHERE device_id = $1`, [d.device_id])
+    sent += await deliver(subs, {
+      title: 'Are you safe now?',
+      body: 'Security marked your request as handled. Open SafeCampus and tap “I’m safe” so they can close it.',
+      severity: 'warning',
+      alertId: d.alert_id ?? 0,
+      reminder: true,
+      rescue: true
+    })
+  }
+  return sent
 }
 
 async function deliver(subs: Sub[], payload: Payload): Promise<number> {

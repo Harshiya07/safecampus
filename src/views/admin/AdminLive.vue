@@ -29,7 +29,7 @@ const s = computed(() => admin.summary)
 /** Help requests (for this alert) + SOS (any time), newest first, unhandled on top */
 const queue = computed(() => {
   const help = (s.value?.people ?? [])
-    .filter((p) => p.state === 'help' && p.checkin)
+    .filter((p) => (p.state === 'help' || p.state === 'handled') && p.checkin)
     .map((p) => ({
       key: `c${p.checkin!.id}`,
       pin: `d${p.id}`,
@@ -55,7 +55,7 @@ const queue = computed(() => {
     building: x.building,
     note: x.note,
     at: x.created_at,
-    handled: false,
+    handled: x.handled,
     hasPhoto: x.has_photo,
     lat: x.lat,
     lng: x.lng
@@ -69,9 +69,9 @@ const located = computed(() => (s.value?.people ?? []).filter((p) => p.state ===
 /**
  * One pin per person. Their check-in, SOS and automatic location updates can
  * each carry a GPS fix; the pin sits at the newest one and takes the most
- * urgent colour (SOS > help > no reply > safe).
+ * urgent colour (SOS > help > handled-but-not-confirmed-safe > no reply > safe).
  */
-const RANK = { sos: 4, help: 3, pending: 2, safe: 1, person: 0 } as const
+const RANK = { sos: 5, help: 4, handled: 3, pending: 2, safe: 1, person: 0 } as const
 type Tone = keyof typeof RANK
 
 const points = computed<MapPoint[]>(() => {
@@ -109,14 +109,23 @@ const points = computed<MapPoint[]>(() => {
         p.checkin.lat,
         p.checkin.lng,
         p.checkin.updated_at,
-        p.state === 'safe' ? 'safe' : 'help',
-        p.state
+        p.state === 'safe' ? 'safe' : p.state,
+        p.state === 'handled' ? 'handled · awaiting “I’m safe”' : p.state
       )
     // A person who answered still shares their location; use it if it's newer than the answer
     if (p.checkin && p.loc_lat != null)
-      add(p.id, p.name, p.loc_lat, p.loc_lng, p.loc_at, p.state === 'safe' ? 'safe' : 'help', p.state)
+      add(p.id, p.name, p.loc_lat, p.loc_lng, p.loc_at, p.state === 'safe' ? 'safe' : p.state, p.state)
   }
-  for (const x of admin.data?.sos ?? []) add(x.device_id, x.name, x.lat, x.lng, x.created_at, 'sos', 'SOS')
+  for (const x of admin.data?.sos ?? [])
+    add(
+      x.device_id,
+      x.name,
+      x.lat,
+      x.lng,
+      x.created_at,
+      x.handled ? 'handled' : 'sos',
+      x.handled ? 'SOS handled · awaiting “I’m safe”' : 'SOS'
+    )
 
   return [...byPerson]
     .filter(([, pin]) => Number.isFinite(pin.lat))
@@ -129,12 +138,14 @@ const points = computed<MapPoint[]>(() => {
     }))
 })
 
+const ORDER = { help: 0, handled: 1, pending: 2, safe: 3 } as const
+
 const people = computed(() => {
   const q = search.value.toLowerCase()
   return (s.value?.people ?? [])
     .filter((p) => filter.value === 'all' || p.state === filter.value)
     .filter((p) => !q || p.name.toLowerCase().includes(q) || p.roll.includes(q) || p.building.toLowerCase().includes(q))
-    .sort((a, b) => ({ help: 0, pending: 1, safe: 2 })[a.state] - { help: 0, pending: 1, safe: 2 }[b.state])
+    .sort((a, b) => ORDER[a.state] - ORDER[b.state])
 })
 
 async function handled(id: number) {
@@ -220,6 +231,7 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
     <section v-if="s && alert" class="stats">
       <StatTile label="Safe" :value="s.safe" tone="safe" />
       <StatTile label="Need help" :value="s.help" tone="help" />
+      <StatTile label="Handled" :value="s.handled" tone="handled" hint="reached · not confirmed safe" />
       <StatTile
         label="No response"
         :value="s.pending"
@@ -237,12 +249,15 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
       v-if="s && alert && s.total"
       class="bar"
       role="img"
-      :aria-label="`${s.safe} safe, ${s.help} need help, ${s.pending} no response`"
+      :aria-label="`${s.safe} safe, ${s.help} need help, ${s.handled} handled, ${s.pending} no response`"
     >
       <i class="b-safe" :style="{ width: pct(s.safe) + '%' }" /><i
         class="b-help"
         :style="{ width: pct(s.help) + '%' }"
-      /><i class="b-pend" :style="{ width: pct(s.pending) + '%' }" />
+      /><i class="b-handled" :style="{ width: pct(s.handled) + '%' }" /><i
+        class="b-pend"
+        :style="{ width: pct(s.pending) + '%' }"
+      />
     </div>
 
     <!-- Map + queue -->
@@ -262,7 +277,8 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
           <li v-for="q in queue" :key="q.key" class="item" :class="{ done: q.handled }">
             <div class="spread">
               <b>{{ q.name }}</b>
-              <span class="chip" :class="q.kind === 'sos' ? 'chip--sos' : 'chip--help'">{{ q.kind }}</span>
+              <span v-if="q.handled" class="chip chip--handled">handled · awaiting “I’m safe”</span>
+              <span v-else class="chip" :class="q.kind === 'sos' ? 'chip--sos' : 'chip--help'">{{ q.kind }}</span>
             </div>
             <p class="mono muted small">{{ q.roll }} · {{ q.building }} · {{ timeAgo(q.at, now) }}</p>
             <p v-if="q.note" class="note">“{{ q.note }}”</p>
@@ -291,6 +307,7 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
             <th>Building</th>
             <th>Safe</th>
             <th>Help</th>
+            <th>Handled</th>
             <th>No reply</th>
             <th class="w">Progress</th>
           </tr>
@@ -300,13 +317,14 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
             <td>{{ b.name }}</td>
             <td class="mono">{{ b.safe }}</td>
             <td class="mono help">{{ b.help || '' }}</td>
+            <td class="mono handled">{{ b.handled || '' }}</td>
             <td class="mono">{{ b.pending }}</td>
             <td>
               <div class="mini">
                 <i class="b-safe" :style="{ width: (b.safe / b.total) * 100 + '%' }" /><i
                   class="b-help"
                   :style="{ width: (b.help / b.total) * 100 + '%' }"
-                />
+                /><i class="b-handled" :style="{ width: (b.handled / b.total) * 100 + '%' }" />
               </div>
             </td>
           </tr>
@@ -327,7 +345,7 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
           />
           <div class="seg" role="tablist" aria-label="Filter">
             <button
-              v-for="f in ['all', 'help', 'pending', 'safe'] as const"
+              v-for="f in ['all', 'help', 'handled', 'pending', 'safe'] as const"
               :key="f"
               role="tab"
               :aria-selected="filter === f"
@@ -432,7 +450,7 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
 }
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 12px;
 }
 .bar,
@@ -455,6 +473,9 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
 }
 .b-help {
   background: var(--help);
+}
+.b-handled {
+  background: var(--handled);
 }
 .b-pend {
   background: var(--warn);
@@ -495,7 +516,8 @@ section > h2 {
   gap: 6px;
 }
 .item.done {
-  opacity: 0.5;
+  opacity: 0.85;
+  border-color: color-mix(in srgb, var(--handled) 45%, transparent);
 }
 .note {
   font-size: 14px;
@@ -506,6 +528,9 @@ section > h2 {
 }
 .help {
   color: var(--help);
+}
+.handled {
+  color: var(--handled);
 }
 .search {
   min-height: 38px;
@@ -573,6 +598,10 @@ section > h2 {
 }
 .dot--help {
   background: var(--help);
+}
+.dot--handled {
+  background: var(--handled);
+  box-shadow: 0 0 8px var(--handled);
 }
 .dot--pending {
   background: transparent;

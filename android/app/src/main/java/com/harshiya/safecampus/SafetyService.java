@@ -39,6 +39,7 @@ public class SafetyService extends Service {
     static final int ID_STATUS = 1;
     static final int ID_ALERT = 2;
     static final int ID_CLEAR = 3;
+    static final int ID_RESCUE = 4;
 
     static final long REMIND_MS = 45_000;
     static final long PING_MS = 30_000;
@@ -55,6 +56,9 @@ public class SafetyService extends Service {
     private long lastReminder;
     private long lastPing;
     private long lastCalmPing;
+    /** Help request / SOS that security handled, waiting for "I'm safe" (-1 = none) */
+    private int rescueId = -1;
+    private long lastRescueReminder;
 
     static void start(Context c) {
         ContextCompat.startForegroundService(c, new Intent(c, SafetyService.class));
@@ -131,6 +135,7 @@ public class SafetyService extends Service {
                 JSONObject me = Api.request(SafetyService.this, "GET", "/api/me?deviceId=" + Api.enc(Api.deviceId(SafetyService.this)), null);
                 JSONObject a = me == null ? null : me.optJSONObject("alert");
                 JSONObject checkin = me == null ? null : me.optJSONObject("checkin");
+                JSONObject rescue = me == null ? null : me.optJSONObject("rescue");
                 if (a == null) {
                     if (alertId != -1) allClear();
                     alertId = -1;
@@ -141,6 +146,7 @@ public class SafetyService extends Service {
                 } else {
                     next = onAlert(a, checkin != null);
                 }
+                if (onRescue(rescue)) next = Math.min(next, 15_000);
             } catch (Api.HttpException e) {
                 if (e.status == 401) {
                     // Session expired: stop until the student signs in again
@@ -192,6 +198,54 @@ public class SafetyService extends Service {
         }
         status("Alert live: " + title, "Not answered yet — sharing your location with campus security.");
         return 15_000;
+    }
+
+    /**
+     * Security marked my request handled: ask "Are you safe now?" every 45 s until I confirm.
+     * Returns true while waiting, so the service polls faster.
+     */
+    private boolean onRescue(JSONObject rescue) {
+        if (rescue == null) {
+            if (rescueId != -1) NotificationManagerCompat.from(this).cancel(ID_RESCUE);
+            rescueId = -1;
+            lastRescueReminder = 0;
+            return false;
+        }
+        int id = rescue.optInt("id");
+        if (id != rescueId) {
+            rescueId = id;
+            lastRescueReminder = 0;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastRescueReminder < REMIND_MS) return true;
+        lastRescueReminder = now;
+
+        int forAlert = rescue.isNull("alert_id") ? -1 : rescue.optInt("alert_id", -1);
+        String what = "sos".equals(rescue.optString("status")) ? "SOS" : "help request";
+        String text = "Security marked your " + what + " as handled. Tap “I’m safe” so they can close it.";
+        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        PendingIntent openPi = PendingIntent.getActivity(this, 11, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CH_ALERT)
+            .setSmallIcon(R.drawable.ic_stat_shield)
+            .setColor(0xFFFF8A1F)
+            .setColorized(true)
+            .setContentTitle("Are you safe now?")
+            .setContentText(text)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(false)
+            .setAutoCancel(false)
+            .setContentIntent(openPi)
+            .addAction(0, "I’m safe", ActionReceiver.pending(this, "safe", forAlert))
+            .addAction(0, "I still need help", ActionReceiver.pending(this, forAlert > 0 ? "help" : "sos", forAlert));
+        try {
+            NotificationManagerCompat.from(this).notify(ID_RESCUE, b.build());
+        } catch (SecurityException e) {
+            Log.w(TAG, "notifications not permitted", e);
+        }
+        return true;
     }
 
     private void remind(JSONObject a, boolean first) {
