@@ -78,7 +78,7 @@ async function fireSos(note?: string) {
   <div class="page" :class="{ alarm: s.current?.severity === 'critical' }">
     <header class="top">
       <div class="brand">
-        <span class="mark" aria-hidden="true"><i /></span>
+        <span class="mark" aria-hidden="true">✳</span>
         <div>
           <strong>SafeCampus</strong>
           <span class="eyebrow">{{ CAMPUS.name }}</span>
@@ -163,13 +163,15 @@ async function fireSos(note?: string) {
         <AlertTicket :alert="s.current" />
 
         <section v-if="!s.myCheckin" class="mirror pad stack tinted tone-plum" aria-labelledby="ask">
+          <div class="slash"><span>Check-in / required</span><span>01 tap</span></div>
           <h3 id="ask">Are you okay?</h3>
           <div class="answers">
             <button class="answer answer--safe" :disabled="busy" @click="answer('safe')">
-              <Icon name="check" size="28" /><span>I’m safe</span>
+              <span class="answer__tag mono">01 / safe</span><span>I’m<br />safe</span><Icon name="check" size="26" />
             </button>
             <button class="answer answer--help" :disabled="busy" @click="helpOpen = true">
-              <Icon name="lifebuoy" size="28" /><span>I need help</span>
+              <span class="answer__tag mono">02 / help</span><span>I need<br />help</span
+              ><Icon name="lifebuoy" size="26" />
             </button>
           </div>
           <p class="mono tiny" :class="s.sharingLocation || isNative ? 'sharing' : 'muted'">
@@ -214,8 +216,10 @@ async function fireSos(note?: string) {
 
       <!-- Calm state -->
       <section v-else class="mirror pad calm tinted tone-safe">
-        <span class="eyebrow">Status</span>
-        <h2>All clear on campus.</h2>
+        <div class="slash">
+          <span>Status / all clear</span><span>{{ clock(new Date(now).toISOString()) }}</span>
+        </div>
+        <h2>All clear<br />on campus.</h2>
         <p class="muted">
           No active alerts for {{ s.profile.building }}. Keep this app installed — if something happens, you’ll get a
           notification and a one-tap check-in.
@@ -311,12 +315,14 @@ async function fireSos(note?: string) {
   margin: 0 auto;
   padding: calc(16px + env(safe-area-inset-top)) 16px 40px;
   display: grid;
-  gap: 18px;
+  gap: 14px;
 }
 .top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid var(--rule);
 }
 .brand {
   display: flex;
@@ -325,25 +331,34 @@ async function fireSos(note?: string) {
 }
 .brand strong {
   display: block;
-  font: 800 20px/1 var(--display);
-  letter-spacing: -0.02em;
+  font: 700 22px/1 var(--display);
+  font-stretch: 85%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
   margin-bottom: 4px;
 }
 .mark {
-  width: 40px;
-  height: 40px;
-  border-radius: 13px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
+  background: var(--p-accent);
+  color: #121014;
+  border: 1.5px solid var(--ink);
+  font-size: 24px;
+  line-height: 1;
 }
-.mark i {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 3px solid var(--accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
+/* during a critical alert the page is red: loose text turns cream */
+.alarm > .top,
+.alarm .hello,
+.alarm .foot {
+  --text: #fff6ec;
+  --muted: rgba(255, 246, 236, 0.78);
+  --rule: #fff6ec;
+  --ink: #fff6ec;
+  --paper: #121014;
+  color: var(--text);
 }
 .hello p {
   font-size: 15px;
@@ -354,46 +369,65 @@ async function fireSos(note?: string) {
   color: var(--muted);
   font-size: 12px;
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
+}
+h3 {
+  font-size: 26px;
+  text-transform: uppercase;
 }
 .answers {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
 }
 .answer {
-  min-height: 132px;
-  border-radius: 22px;
-  border: 0;
+  min-height: 150px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  border: 1.5px solid #121014;
   cursor: pointer;
   display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 10px;
-  font: 800 18px/1 var(--display);
-  color: var(--on-fill);
-  background: linear-gradient(150deg, var(--g));
-  box-shadow:
-    8px 8px 18px color-mix(in srgb, var(--g-shadow) 38%, transparent),
-    -7px -7px 16px var(--hi),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  grid-template-rows: auto 1fr auto;
+  align-items: end;
+  justify-items: start;
+  text-align: left;
+  gap: 8px;
+  font: 700 26px/0.95 var(--display);
+  font-stretch: 85%;
+  text-transform: uppercase;
+  background: var(--f);
+  color: var(--f-on);
   transition:
-    transform 0.12s ease,
-    box-shadow 0.15s ease;
+    transform 0.1s ease,
+    box-shadow 0.1s ease;
+}
+.answer:hover {
+  box-shadow: 4px 4px 0 #121014;
+  transform: translate(-2px, -2px);
 }
 .answer:active {
-  transform: translateY(1px);
-  box-shadow:
-    inset 4px 4px 10px rgba(0, 0, 0, 0.25),
-    inset -3px -3px 8px rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+  transform: translate(1px, 1px);
+}
+.answer__tag {
+  align-self: start;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.answer svg {
+  justify-self: end;
+  margin-top: -30px;
 }
 .answer--safe {
-  --g: var(--g-safe);
-  --g-shadow: var(--safe);
+  --f: var(--p-safe);
+  --f-on: var(--on-safe);
 }
 .answer--help {
-  --g: var(--g-help);
-  --g-shadow: var(--help);
+  --f: var(--p-help);
+  --f-on: var(--on-help);
 }
 .tiny {
   font-size: 12px;
@@ -403,7 +437,7 @@ async function fireSos(note?: string) {
   gap: 14px;
 }
 .status h3 {
-  font-size: 22px;
+  font-size: 24px;
 }
 .badge {
   width: 48px;
@@ -412,21 +446,11 @@ async function fireSos(note?: string) {
   display: grid;
   place-items: center;
   flex: none;
-}
-.badge {
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
-}
-.status--safe .badge {
-  color: var(--safe);
-}
-.status--help .badge,
-.status--sos .badge {
-  color: var(--help);
+  border: 1.5px solid currentColor;
 }
 .calm h2 {
-  font-size: 30px;
-  margin: 10px 0 8px;
+  font-size: 46px;
+  margin: 18px 0 12px;
 }
 .notify {
   align-items: center;
@@ -441,46 +465,36 @@ async function fireSos(note?: string) {
   align-items: center;
 }
 .sos-zone h3 {
-  font-size: 20px;
+  font-size: 24px;
 }
 .sent {
   color: #ff8a80;
 }
-.calm h2 {
-  color: var(--safe);
-}
 .sharing {
-  color: var(--warn);
-}
-.rescue h3 {
-  color: var(--handled);
+  color: var(--text);
 }
 .locbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: 9px 14px;
   font-size: 13px;
-}
-.locbar--on {
-  color: var(--safe);
-}
-.locbar--off {
-  color: var(--warn);
 }
 .foot {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: var(--faint);
-  padding: 0 4px;
+  color: var(--muted);
+  padding: 10px 2px 0;
+  border-top: 1.5px solid var(--rule);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 .foot .warn {
   color: var(--warn);
 }
 .foot a {
-  color: var(--muted);
+  color: var(--text);
   text-decoration: none;
 }
 @media (max-width: 380px) {

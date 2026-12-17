@@ -58,7 +58,7 @@ onMounted(async () => {
 
 <style scoped>
 h1 {
-  font-size: 34px;
+  font-size: 52px;
 }
 .scroll {
   overflow-x: auto;

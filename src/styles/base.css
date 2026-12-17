@@ -1,121 +1,103 @@
 /* ───────────────────────────────────────────────────────────
-   SafeCampus design system — pastel neumorphism, two themes
+   SafeCampus design system — "retro design brief"
 
-   Light "retro pastel": a warm cream surface, soft coral / peach /
-   butter / sage / dusty-blue / lavender, retro circles behind.
-   Dark: a charcoal surface with purple accents and concentric rings.
+   Printed-matter look: cream paper sheets with hairline ink rules
+   laid on a sand page, big uppercase grotesque headlines, mono
+   labels written like form fields ("STATUS / LIVE"), outlined pill
+   tags, and a few solid blocks of colour. Flat: no soft shadows.
 
-   Both are soft UI: panels are pushed *out* of the surface (light
-   from the top-left, shadow to the bottom-right) and inputs are
-   pressed *into* it. Colour always carries meaning:
-   sage = safe · coral = help / SOS · peach = handled ·
-   butter = no reply · blue = info. Every colour lives in a token
-   below, so components never hard-code a theme.
+   Colour is always meaning:
+     sage = safe · red = help / SOS · orange = handled ·
+     mustard = no reply · blue = info · ink = primary action
+   Two editions: day (cream) and night (navy), same tokens.
+   During a critical alert the page behind the sheets turns red.
    ─────────────────────────────────────────────────────────── */
 :root {
-  /* surface */
-  --bg: #efe8da;
-  --bg-2: #f5efe3; /* lifted fill */
-  --bg-3: #faf5ec; /* hover */
-  --text: #2f2a3b;
-  --muted: #7b7285;
-  --faint: #b3a99f;
-  --line: rgba(122, 104, 82, 0.16);
-  --edge-hi: rgba(255, 252, 244, 0.95);
-  --edge-lo: rgba(170, 148, 118, 0.35);
+  --page: #d9d0bd; /* the table the sheets sit on */
+  --paper: #efebe1; /* sheet */
+  --paper-2: #e6e0d2; /* cell / hover */
+  --ink: #121014;
+  --text: #121014;
+  --muted: #6b655b;
+  --faint: #a39b8c;
+  --rule: #121014; /* strong 1.5px lines */
+  --hair: rgba(18, 16, 20, 0.16); /* hairlines inside sheets */
+  --grain: 0.09;
 
-  /* status text (strong enough to read) */
-  --accent: #df5d48;
-  --safe: #3d8c60;
-  --help: #cf4a3a;
-  --warn: #a97a12;
-  --handled: #d06a22;
-  --info: #4a72ab;
-  --plum: #7a5a96;
+  /* text colours for status (readable on paper) */
+  --accent: #e2602b; /* brand orange */
+  --safe: #4b6a42;
+  --help: #c8352a;
+  --warn: #8c6412;
+  --handled: #c7591d;
+  --info: #3b5f8c;
+  --plum: #4a3e58;
 
-  /* pastel fills */
-  --p-safe: #bfe2c7;
-  --p-help: #f5c0b5;
-  --p-warn: #f5e2a2;
-  --p-handled: #f8cda4;
-  --p-info: #c3d5ea;
-  --p-plum: #d9c9e6;
-  /* how strongly tinted cards take their pastel */
-  --tint-a: 78%;
-  --tint-b: 48%;
+  /* solid fills (blocks, tiles, tags) */
+  --p-safe: #a9bd98;
+  --p-help: #d9443a;
+  --p-warn: #e5b94e;
+  --p-handled: #ec7a31;
+  --p-info: #8fabcc;
+  --p-plum: #c9bfd6;
+  --p-accent: #e8622c;
+  /* text that sits on those fills */
+  --on-safe: #121014;
+  --on-help: #fff6ec;
+  --on-warn: #121014;
+  --on-handled: #121014;
+  --on-info: #121014;
+  --on-plum: #121014;
+  --on-fill: #fff6ec;
 
-  /* filled buttons and the alert card */
-  --g-accent: #f2907a, #df5a44;
-  --g-safe: #82c99e, #4f9f74;
-  --g-help: #f3907f, #d9523f;
-  --g-warn: #f4d27e, #dfa93f;
-  --g-handled: #f7b47f, #e07f3b;
-  --g-info: #98b7de, #6588bf;
-  --g-alert: #ef7a60, #c9402f;
-  --on-fill: #fff;
+  /* the old shadow tokens now draw rules, so every component goes flat */
+  --raised: 0 0 0 1.5px var(--rule);
+  --raised-sm: 0 0 0 1.5px var(--rule);
+  --inset: inset 0 -1.5px 0 var(--rule);
+  --inset-sm: inset 0 0 0 1px var(--hair);
+  --pop: 4px 4px 0 var(--rule); /* print offset, used sparingly */
+  --lo: transparent;
+  --hi: transparent;
 
-  /* light + shadow */
-  --hi: rgba(255, 252, 244, 0.95);
-  --lo: rgba(171, 150, 118, 0.5);
-  --raised: 9px 9px 20px var(--lo), -9px -9px 20px var(--hi);
-  --raised-sm: 4px 4px 10px var(--lo), -4px -4px 10px var(--hi);
-  --inset: inset 4px 4px 9px var(--lo), inset -4px -4px 9px var(--hi);
-  --inset-sm: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi);
+  --map-filter: sepia(0.35) saturate(0.55) contrast(0.95) brightness(1.02);
+  --scroll: #b9ae98;
 
-  --map-filter: sepia(0.28) saturate(0.62) contrast(0.95) brightness(1.02);
-  --scroll: #cfc3ae;
+  --r: 3px;
+  --r-sm: 2px;
 
-  --r: 26px;
-  --r-sm: 16px;
-
-  --display: 'Manrope', system-ui, sans-serif;
-  --body: 'Manrope', system-ui, sans-serif;
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'DM Serif Display', Georgia, serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #262833;
-  --bg-2: #2b2d39;
-  --bg-3: #313441;
-  --text: #ebe9f3;
-  --muted: #9c9aae;
-  --faint: #67667a;
-  --line: rgba(255, 255, 255, 0.07);
-  --edge-hi: rgba(255, 255, 255, 0.06);
-  --edge-lo: rgba(0, 0, 0, 0.4);
+  --page: #0f1318;
+  --paper: #1a2027;
+  --paper-2: #222a33;
+  --ink: #ece6d6;
+  --text: #ece6d6;
+  --muted: #a29c90;
+  --faint: #6c6a66;
+  --rule: rgba(236, 230, 214, 0.75);
+  --hair: rgba(236, 230, 214, 0.14);
+  --grain: 0.12;
 
-  --accent: #ad7bff;
-  --safe: #7fdcaa;
-  --help: #ff9483;
-  --warn: #f2d27a;
-  --handled: #ffb57a;
-  --info: #94b6ff;
-  --plum: #c7a6ff;
+  --accent: #f08a5d;
+  --safe: #b4c9a2;
+  --help: #ff8a78;
+  --warn: #f0c866;
+  --handled: #f59a5c;
+  --info: #a9c2e2;
+  --plum: #c9b6e4;
 
-  --p-safe: #7fdcaa;
-  --p-help: #ff9483;
-  --p-warn: #f2d27a;
-  --p-handled: #ffb57a;
-  --p-info: #94b6ff;
-  --p-plum: #ad7bff;
-  --tint-a: 16%;
-  --tint-b: 6%;
+  --p-plum: #4a3e58;
+  --on-plum: #ece6d6;
 
-  --g-accent: #b382ff, #7442ec;
-  --g-safe: #63d39b, #2a9a63;
-  --g-help: #ff7d6c, #d8423a;
-  --g-warn: #f4d06e, #d29d2b;
-  --g-handled: #ffaf6e, #e8752c;
-  --g-info: #7ea4ff, #3f6af0;
-  --g-alert: #ff6b55, #b8261d;
-
-  --hi: rgba(255, 255, 255, 0.055);
-  --lo: rgba(0, 0, 0, 0.55);
-
-  --map-filter: invert(1) hue-rotate(200deg) brightness(0.8) contrast(0.9) saturate(0.35);
-  --scroll: #45475a;
+  --map-filter: invert(1) hue-rotate(195deg) brightness(0.82) contrast(0.9) saturate(0.3);
+  --scroll: #3a434e;
 
   color-scheme: dark;
 }
@@ -129,23 +111,25 @@ body {
   min-height: 100%;
 }
 body {
-  background: var(--bg);
+  background: var(--page);
   color: var(--text);
-  font: 500 15px/1.5 var(--body);
+  font: 400 15px/1.5 var(--body);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    background 0.4s ease,
-    color 0.4s ease;
 }
 h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-weight: 600;
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
   margin: 0;
-  line-height: 1.1;
+  line-height: 0.98;
+}
+h1,
+h2 {
+  text-transform: uppercase;
 }
 p {
   margin: 0;
@@ -163,7 +147,6 @@ textarea {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 8px;
 }
 .sr-only {
   position: absolute;
@@ -173,171 +156,135 @@ textarea {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.serif {
+  font-family: var(--serif);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
 
-/* ── Backdrop ──
-   Light: cream with big retro pastel circles and a faint sunburst of rings.
-   Dark: charcoal with concentric rings and a soft purple glow. */
+/* ── Page: sand table with paper grain. Turns red during a critical alert ── */
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: -1;
-  overflow: hidden;
   pointer-events: none;
-  background: var(--bg);
-  transition: background 0.4s ease;
-}
-.backdrop::before {
-  /* concentric rings */
-  content: '';
-  position: absolute;
-  width: 150vmax;
-  height: 150vmax;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  background: repeating-radial-gradient(
-    circle,
-    transparent 0 11vmax,
-    var(--ring, rgba(170, 140, 100, 0.13)) 11vmax calc(11vmax + 1.5px)
-  );
-  mask: radial-gradient(circle, #000 20%, transparent 62%);
+  background: var(--page);
+  transition: background 0.5s ease;
 }
 .backdrop i {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(18px);
-  opacity: 0.7;
-  transition:
-    background 0.5s ease,
-    opacity 0.5s ease;
+  display: none;
 }
-.backdrop i:nth-child(1) {
-  width: 44vmax;
-  height: 44vmax;
-  right: -14vmax;
-  top: -16vmax;
-  background: radial-gradient(circle at 40% 40%, #f6b9a8, #f2a08b 55%, transparent 71%);
-}
-.backdrop i:nth-child(2) {
-  width: 34vmax;
-  height: 34vmax;
-  left: -12vmax;
-  top: 34vh;
-  background: radial-gradient(circle at 60% 40%, #f7dc96, #f3cf7a 55%, transparent 71%);
-  opacity: 0.6;
-}
-.backdrop i:nth-child(3) {
-  width: 40vmax;
-  height: 40vmax;
-  right: 6vw;
-  bottom: -24vmax;
-  background: radial-gradient(circle at 50% 40%, #bfe0c6, #a7d3b2 55%, transparent 71%);
-  opacity: 0.62;
-}
-:root[data-theme='dark'] .backdrop {
-  --ring: rgba(255, 255, 255, 0.05);
-}
-:root[data-theme='dark'] .backdrop i {
-  filter: blur(70px);
-  opacity: 0.22;
-}
-:root[data-theme='dark'] .backdrop i:nth-child(1) {
-  background: radial-gradient(circle, #8b5cf6, transparent 70%);
-}
-:root[data-theme='dark'] .backdrop i:nth-child(2) {
-  background: radial-gradient(circle, #3b6cff, transparent 70%);
-  opacity: 0.16;
-}
-:root[data-theme='dark'] .backdrop i:nth-child(3) {
-  background: radial-gradient(circle, #d946ef, transparent 70%);
-  opacity: 0.12;
-}
-/* Critical alert: the surface warms to coral/red with a pulsing edge */
-.backdrop.alarm i:nth-child(1) {
-  background: radial-gradient(circle, #ff8a73, #ef6b55 55%, transparent 71%);
-  opacity: 0.85;
-}
-:root[data-theme='dark'] .backdrop.alarm i:nth-child(1) {
-  background: radial-gradient(circle, #ff3b2f, transparent 70%);
-  opacity: 0.4;
-}
-.backdrop.alarm::after {
+.backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
-  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--help) 60%, transparent);
-  animation: alarm-edge 1.6s ease-in-out infinite;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--grain);
+  mix-blend-mode: multiply;
 }
-@keyframes alarm-edge {
-  50% {
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--help) 22%, transparent);
+:root[data-theme='dark'] .backdrop::after {
+  mix-blend-mode: screen;
+  opacity: 0.05;
+}
+.backdrop.alarm {
+  background: #d23d2e;
+}
+:root[data-theme='dark'] .backdrop.alarm {
+  background: #5a1611;
+}
+.backdrop.alarm::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 0, 0, 0.06) 22px 44px);
+  animation: hazard 1.6s linear infinite;
+}
+@keyframes hazard {
+  to {
+    background-position: 62px 0;
   }
 }
 
-/* ── The raised panel (class name kept from the first design) ── */
+/* ── The sheet (class name kept from the first design) ── */
 .mirror {
   position: relative;
-  background: var(--bg);
+  background: var(--paper);
+  border: 1.5px solid var(--rule);
   border-radius: var(--r);
-  box-shadow: var(--raised);
-  transition:
-    background 0.4s ease,
-    box-shadow 0.4s ease;
 }
 .pad {
-  padding: 22px;
+  padding: 20px;
 }
 .well {
-  background: var(--bg);
+  border: 1px solid var(--hair);
   border-radius: var(--r-sm);
-  box-shadow: var(--inset);
 }
 .knob {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   flex: none;
   border-radius: 50%;
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
+  border: 1.5px solid var(--rule);
   color: var(--text);
 }
+/* "LABEL / SUB" header with a rule under it, like the form fields in the brief */
+.slash {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hair);
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
 
-/* ── Colour tones: a raised surface tinted with its pastel ── */
+/* ── Solid colour blocks ── */
 .tone-safe {
   --tone: var(--safe);
   --tone-p: var(--p-safe);
+  --tone-on: var(--on-safe);
 }
 .tone-help {
   --tone: var(--help);
   --tone-p: var(--p-help);
+  --tone-on: var(--on-help);
 }
 .tone-warn {
   --tone: var(--warn);
   --tone-p: var(--p-warn);
+  --tone-on: var(--on-warn);
 }
 .tone-handled {
   --tone: var(--handled);
   --tone-p: var(--p-handled);
+  --tone-on: var(--on-handled);
 }
 .tone-info {
   --tone: var(--info);
   --tone-p: var(--p-info);
+  --tone-on: var(--on-info);
 }
 .tone-plum {
   --tone: var(--plum);
   --tone-p: var(--p-plum);
+  --tone-on: var(--on-plum);
 }
 .tinted {
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--tone-p) var(--tint-a), var(--bg-2)),
-    color-mix(in srgb, var(--tone-p) var(--tint-b), var(--bg))
-  );
-  box-shadow:
-    9px 9px 20px color-mix(in srgb, var(--tone-p) 30%, var(--lo)),
-    -9px -9px 20px var(--hi);
+  background: var(--tone-p);
+  color: var(--tone-on);
+  border-color: var(--ink);
+  /* everything inside reads in the block's own ink */
+  --text: var(--tone-on);
+  --muted: color-mix(in srgb, var(--tone-on) 72%, transparent);
+  --hair: color-mix(in srgb, var(--tone-on) 25%, transparent);
+  --rule: var(--tone-on);
+}
+:root[data-theme='dark'] .tinted {
+  border-color: var(--tone-p);
 }
 
 /* ── Dark glass: kept from the first design for the SOS card ── */
@@ -345,16 +292,14 @@ textarea {
   position: relative;
   color: #e9eef3;
   border-radius: var(--r);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1.5px solid var(--ink);
   background:
     linear-gradient(150deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 42%, rgba(255, 255, 255, 0.065)),
     radial-gradient(120% 90% at 100% 50%, #5a1712, transparent 60%),
     radial-gradient(90% 90% at 0% 0%, #0f4a3c, transparent 60%), #0d1218;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-    9px 9px 22px var(--lo),
-    -9px -9px 20px var(--hi);
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 .glass::before {
@@ -380,8 +325,8 @@ textarea {
 
 /* ── Type helpers ── */
 .eyebrow {
-  font: 600 11px/1 var(--mono);
-  letter-spacing: 0.14em;
+  font: 500 11px/1.2 var(--mono);
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -392,150 +337,152 @@ textarea {
   color: var(--muted);
 }
 .num {
-  font: 800 clamp(28px, 5vw, 44px)/1 var(--display);
-  letter-spacing: -0.035em;
+  font: 600 clamp(34px, 5vw, 54px)/0.9 var(--display);
+  font-stretch: 85%;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .accent {
   color: var(--accent);
 }
 
-/* ── Buttons: raised pills that press in ── */
+/* ── Buttons: outlined pills; filled = primary / status ── */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 20px;
   border-radius: 999px;
-  border: 0;
-  background: var(--bg);
+  border: 1.5px solid var(--rule);
+  background: transparent;
   color: var(--text);
   cursor: pointer;
-  font-weight: 700;
+  font: 600 13px/1 var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-decoration: none;
-  box-shadow: var(--raised-sm);
   transition:
-    box-shadow 0.18s ease,
-    transform 0.12s ease,
-    filter 0.2s ease;
+    background 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+.btn:hover {
+  background: var(--ink);
+  color: var(--paper);
 }
 .btn:active {
-  box-shadow: var(--inset-sm);
-  transform: translateY(1px);
+  transform: translate(1px, 1px);
 }
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
-  box-shadow: var(--inset-sm);
   transform: none;
 }
-/* filled pills: primary (accent) and the status colours */
-.btn--chrome,
+.btn--chrome {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.btn--chrome:hover {
+  background: var(--p-accent);
+  border-color: var(--ink);
+  color: #121014;
+}
 .btn--safe,
 .btn--help,
 .btn--warn,
 .btn--handled {
-  color: var(--on-fill);
-  background: linear-gradient(145deg, var(--g));
-  box-shadow:
-    5px 5px 13px color-mix(in srgb, var(--g-shadow) 38%, transparent),
-    -5px -5px 12px var(--hi),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  background: var(--f);
+  color: var(--f-on);
+  border-color: #121014;
 }
-.btn--chrome:hover,
 .btn--safe:hover,
 .btn--help:hover,
 .btn--warn:hover,
 .btn--handled:hover {
-  filter: brightness(1.05) saturate(1.05);
-}
-.btn--chrome:active,
-.btn--safe:active,
-.btn--help:active,
-.btn--warn:active,
-.btn--handled:active {
-  box-shadow:
-    inset 3px 3px 8px rgba(0, 0, 0, 0.22),
-    inset -2px -2px 6px rgba(255, 255, 255, 0.22);
-}
-.btn--chrome {
-  --g: var(--g-accent);
-  --g-shadow: var(--accent);
+  background: var(--f);
+  color: var(--f-on);
+  filter: brightness(1.06);
 }
 .btn--safe {
-  --g: var(--g-safe);
-  --g-shadow: var(--safe);
+  --f: var(--p-safe);
+  --f-on: var(--on-safe);
 }
 .btn--help {
-  --g: var(--g-help);
-  --g-shadow: var(--help);
+  --f: var(--p-help);
+  --f-on: var(--on-help);
 }
 .btn--warn {
-  --g: var(--g-warn);
-  --g-shadow: var(--warn);
+  --f: var(--p-warn);
+  --f-on: var(--on-warn);
 }
 .btn--handled {
-  --g: var(--g-handled);
-  --g-shadow: var(--handled);
+  --f: var(--p-handled);
+  --f-on: var(--on-handled);
 }
 .btn--sm {
-  min-height: 34px;
-  padding: 0 14px;
-  font-size: 13px;
+  min-height: 32px;
+  padding: 0 13px;
+  font-size: 11px;
 }
 .btn--block {
   width: 100%;
 }
 
-/* ── Inputs: pressed into the surface ── */
+/* ── Inputs: a line to write on ── */
 .field {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 .field > span {
-  font: 600 11px/1 var(--mono);
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
 }
 .input {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 16px;
-  border-radius: var(--r-sm);
-  background: var(--bg);
+  min-height: 44px;
+  padding: 8px 0;
   border: 0;
-  box-shadow: var(--inset);
+  border-bottom: 1.5px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
+  font-size: 18px;
 }
 .input::placeholder {
   color: var(--faint);
 }
 .input:focus {
   outline: none;
-  box-shadow:
-    var(--inset),
-    0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  border-bottom-color: var(--accent);
+  box-shadow: 0 1.5px 0 var(--accent);
 }
 textarea.input {
   resize: vertical;
-  min-height: 84px;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-sm);
+  font-size: 16px;
 }
 
-/* ── Status chips: small pastel pills with a coloured dot ── */
+/* ── Tags: outlined pills; status tags are filled ── */
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px;
+  padding: 4px 11px;
   border-radius: 999px;
-  font: 600 11px/1.4 var(--mono);
+  border: 1.5px solid var(--rule);
+  font: 500 11px/1.4 var(--mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
+  color: var(--text);
+  white-space: nowrap;
 }
 .chip::before {
   content: '';
@@ -543,30 +490,6 @@ textarea.input {
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 6px currentColor;
-}
-.chip--safe {
-  color: var(--safe);
-  --chip-p: var(--p-safe);
-}
-.chip--handled {
-  color: var(--handled);
-  --chip-p: var(--p-handled);
-}
-.chip--help,
-.chip--sos,
-.chip--critical {
-  color: var(--help);
-  --chip-p: var(--p-help);
-}
-.chip--warning,
-.chip--pending {
-  color: var(--warn);
-  --chip-p: var(--p-warn);
-}
-.chip--info {
-  color: var(--info);
-  --chip-p: var(--p-info);
 }
 .chip--safe,
 .chip--handled,
@@ -576,11 +499,36 @@ textarea.input {
 .chip--warning,
 .chip--pending,
 .chip--info {
-  background: color-mix(in srgb, var(--chip-p) var(--tint-a), var(--bg-2));
+  background: var(--f);
+  color: var(--f-on);
+  border-color: #121014;
+}
+.chip--safe {
+  --f: var(--p-safe);
+  --f-on: var(--on-safe);
+}
+.chip--handled {
+  --f: var(--p-handled);
+  --f-on: var(--on-handled);
+}
+.chip--help,
+.chip--sos,
+.chip--critical {
+  --f: var(--p-help);
+  --f-on: var(--on-help);
+}
+.chip--warning,
+.chip--pending {
+  --f: var(--p-warn);
+  --f-on: var(--on-warn);
+}
+.chip--info {
+  --f: var(--p-info);
+  --f-on: var(--on-info);
 }
 .chip--muted {
   color: var(--muted);
-  box-shadow: var(--inset-sm);
+  border-color: var(--hair);
 }
 .chip--live::before {
   animation: blink 1.4s steps(2, start) infinite;
@@ -634,42 +582,29 @@ textarea.input {
 ::-webkit-scrollbar-thumb {
   background: var(--scroll);
   border-radius: 8px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
 }
 
-/* ── Tables: each row a soft strip on the surface (tracker, history) ── */
+/* ── Tables: hairline ledger (tracker, history) ── */
 .tbl {
   width: 100%;
-  border-collapse: separate;
-  border-spacing: 0 8px;
-  margin-top: 6px;
+  border-collapse: collapse;
+  margin-top: 8px;
   font-size: 14px;
 }
 .tbl th {
   text-align: left;
-  font: 600 11px var(--mono);
+  font: 500 11px var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
-  padding: 4px 16px;
+  padding: 8px 12px;
+  border-bottom: 1.5px solid var(--rule);
 }
 .tbl td {
-  padding: 12px 16px;
+  padding: 11px 12px;
   vertical-align: middle;
-  background: var(--bg-2);
-  border-top: 1px solid var(--edge-hi);
-  border-bottom: 1px solid var(--edge-lo);
-  transition: background 0.15s ease;
+  border-bottom: 1px solid var(--hair);
 }
 .tbl tr:hover td {
-  background: var(--bg-3);
-}
-.tbl td:first-child {
-  border-radius: 14px 0 0 14px;
-  border-left: 1px solid var(--edge-hi);
-}
-.tbl td:last-child {
-  border-radius: 0 14px 14px 0;
-  border-right: 1px solid var(--edge-lo);
+  background: var(--paper-2);
 }

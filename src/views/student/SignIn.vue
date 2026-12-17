@@ -77,12 +77,20 @@ onBeforeUnmount(() => clearInterval(timer))
 <template>
   <section class="signin stack">
     <div class="intro stack">
-      <span class="eyebrow">Thapar Institute · Patiala</span>
-      <h1>When something happens on campus, you tap once and we know <span class="accent">you’re okay.</span></h1>
+      <div class="slash"><span>Campus safety / brief</span><span>Vol. 02</span></div>
+      <h1>Tap once.<br />We know <span class="serif accent">you’re okay.</span></h1>
+      <div class="row wrap tags">
+        <span class="chip chip--safe">I’m safe</span>
+        <span class="chip chip--help">Need help</span>
+        <span class="chip chip--handled">Handled</span>
+        <span class="chip chip--warning">No reply</span>
+        <span class="chip chip--info">Live map</span>
+      </div>
       <p class="muted">Sign in with your Thapar email. We’ll send you a 6-digit code.</p>
     </div>
 
     <form v-if="step === 'email'" class="mirror pad stack" @submit.prevent="sendCode">
+      <div class="slash"><span>Sign in / step 01</span><span>✳</span></div>
       <label class="field"
         ><span>Thapar email</span>
         <input
@@ -101,6 +109,7 @@ onBeforeUnmount(() => clearInterval(timer))
     </form>
 
     <form v-else class="mirror pad stack" @submit.prevent="verify">
+      <div class="slash"><span>Verify / step 02</span><span>✳</span></div>
       <p class="muted">
         Code sent to <b class="mono">{{ email }}</b>. Check spam if it isn’t there in a minute.
       </p>
@@ -142,14 +151,21 @@ onBeforeUnmount(() => clearInterval(timer))
   padding-top: 8px;
 }
 h1 {
-  font-size: clamp(28px, 7.5vw, 40px);
-  font-weight: 800;
+  font-size: clamp(48px, 15vw, 72px);
+  margin-top: 6px;
+}
+h1 .serif {
+  font-size: 0.92em;
+  letter-spacing: -0.01em;
+}
+.tags {
+  gap: 6px;
 }
 .tiny {
   font-size: 12px;
 }
 .otp {
-  font-size: 28px;
+  font-size: 30px;
   letter-spacing: 0.45em;
   text-align: center;
 }
@@ -162,6 +178,7 @@ h1 {
   color: var(--muted);
   font-size: 12px;
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 .link:disabled {

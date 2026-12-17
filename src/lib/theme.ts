@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 
 export type Theme = 'light' | 'dark'
 const KEY = 'sc_theme'
-const BAR = { light: '#efe8da', dark: '#262833' } as const
+const BAR = { light: '#d9d0bd', dark: '#0f1318' } as const
 
 function initial(): Theme {
   const saved = localStorage.getItem(KEY)

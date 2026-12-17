@@ -36,8 +36,10 @@ async function submit() {
 <template>
   <section class="onboard stack">
     <div class="intro stack">
-      <span class="eyebrow">Almost done · {{ student.user?.email }}</span>
-      <h1>Tell security where to look for you.</h1>
+      <div class="slash">
+        <span>Profile / step 03</span><span>{{ student.user?.email }}</span>
+      </div>
+      <h1>Where should security <span class="serif accent">look for you?</span></h1>
       <p class="muted">
         While you’re signed in, SafeCampus shares your phone’s location with campus security so they can reach you in an
         emergency — even if you can’t answer. Your browser will ask for location permission next.
@@ -105,30 +107,33 @@ async function submit() {
   padding-top: 8px;
 }
 h1 {
-  font-size: clamp(28px, 7.5vw, 40px);
-  font-weight: 800;
+  font-size: clamp(36px, 11vw, 52px);
+  margin-top: 6px;
+}
+.slash span:last-child {
+  text-transform: none;
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .seg {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: var(--inset);
+  gap: 8px;
 }
 .seg button {
-  border: 0;
-  border-radius: 10px;
+  border: 1.5px solid var(--rule);
+  border-radius: 999px;
   padding: 10px;
   background: none;
-  color: var(--muted);
-  font: 600 14px var(--body);
+  color: var(--text);
+  font: 600 12px var(--body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 .seg button.on {
-  background: linear-gradient(145deg, var(--g-accent));
-  color: var(--on-fill);
-  box-shadow: 3px 3px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--ink);
+  color: var(--paper);
 }
 </style>

@@ -6,69 +6,70 @@ defineProps<{ alert: Alert }>()
 
 <template>
   <article class="ticket mirror" :class="`ticket--${alert.severity}`" role="alert">
-    <div class="stripe" aria-hidden="true" />
-    <div class="body stack">
-      <div class="spread wrap">
-        <span class="chip chip--live" :class="`chip--${alert.severity}`">{{ alert.severity }}</span>
-        <span class="mono muted small"
-          >{{ alert.zone }} · {{ clock(alert.created_at) }} · {{ timeAgo(alert.created_at) }}</span
-        >
-      </div>
-      <h2>{{ alert.title }}</h2>
-      <p class="msg">{{ alert.message }}</p>
+    <div class="slash">
+      <span>Alert / {{ alert.severity }}</span>
+      <span>{{ alert.zone }} · {{ clock(alert.created_at) }} · {{ timeAgo(alert.created_at) }}</span>
     </div>
+    <span class="star" aria-hidden="true">✳</span>
+    <h2>{{ alert.title }}</h2>
+    <p class="msg">{{ alert.message }}</p>
+    <div class="stripe" aria-hidden="true" />
   </article>
 </template>
 
 <style scoped>
-/* The one loud thing on screen: a raised card filled with the severity colour */
+/* The one loud thing on screen: a solid printed block in the severity colour */
 .ticket {
   display: grid;
-  grid-template-columns: 12px 1fr;
+  gap: 12px;
+  padding: 16px 18px 0;
   overflow: hidden;
-  color: #fff;
-  background: linear-gradient(140deg, var(--g));
-  box-shadow:
-    10px 10px 24px color-mix(in srgb, var(--g-shadow) 40%, transparent),
-    -8px -8px 18px var(--hi),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-.stripe {
-  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.85) 0 8px, rgba(0, 0, 0, 0.28) 8px 16px);
+  background: var(--f);
+  color: var(--f-on);
+  border-color: #121014;
+  --rule: var(--f-on);
+  --hair: color-mix(in srgb, var(--f-on) 35%, transparent);
 }
 .ticket--critical {
-  --g: var(--g-alert);
-  --g-shadow: var(--help);
+  --f: var(--p-help);
+  --f-on: var(--on-help);
 }
 .ticket--warning {
-  --g: var(--g-handled);
-  --g-shadow: var(--handled);
+  --f: var(--p-handled);
+  --f-on: #121014;
 }
 .ticket--info {
-  --g: var(--g-info);
-  --g-shadow: var(--info);
+  --f: var(--p-info);
+  --f-on: #121014;
 }
-.ticket .chip {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+.slash {
+  font-size: 10px;
 }
-.ticket .muted {
-  color: rgba(255, 255, 255, 0.82);
+.slash span:last-child {
+  text-align: right;
+  opacity: 0.85;
 }
-.body {
-  padding: 18px 20px 20px;
+.star {
+  position: absolute;
+  right: 16px;
+  top: 38px;
+  font-size: 34px;
+  line-height: 1;
 }
 h2 {
-  font-size: clamp(24px, 6vw, 32px);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+  font-size: clamp(34px, 10vw, 46px);
+  padding-right: 40px;
+  margin-top: 10px;
 }
 .msg {
-  color: rgba(255, 255, 255, 0.95);
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 500;
+  max-width: 40ch;
 }
-.small {
-  font-size: 12px;
+.stripe {
+  height: 12px;
+  margin: 6px -18px 0;
+  border-top: 1.5px solid #121014;
+  background: repeating-linear-gradient(-45deg, #121014 0 8px, var(--f) 8px 16px);
 }
 </style>

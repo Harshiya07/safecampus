@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Round neumorphic switch between the pastel and dark themes. */
+/** Outlined round switch between the day (cream) and night (navy) editions. */
 import { theme, toggleTheme } from '@/lib/theme'
 </script>
 
@@ -30,22 +30,19 @@ import { theme, toggleTheme } from '@/lib/theme'
   width: 40px;
   height: 40px;
   flex: none;
-  border: 0;
+  border: 1.5px solid var(--rule);
   border-radius: 50%;
   display: grid;
   place-items: center;
   cursor: pointer;
-  color: var(--plum);
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
+  color: var(--text);
+  background: transparent;
   transition:
-    box-shadow 0.18s ease,
-    color 0.3s ease;
+    background 0.15s ease,
+    color 0.15s ease;
 }
 .toggle:hover {
-  color: var(--accent);
-}
-.toggle:active {
-  box-shadow: var(--inset-sm);
+  background: var(--ink);
+  color: var(--paper);
 }
 </style>

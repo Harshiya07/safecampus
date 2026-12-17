@@ -24,15 +24,15 @@ const toast = useToast()
 }
 .toast {
   padding: 12px 16px;
-  border-radius: 14px;
   font-weight: 500;
-  border-left: 3px solid var(--info);
+  box-shadow: var(--pop);
+  border-left: 10px solid var(--p-info);
 }
 .toast--ok {
-  border-left-color: var(--safe);
+  border-left-color: var(--p-safe);
 }
 .toast--err {
-  border-left-color: var(--help);
+  border-left-color: var(--p-help);
 }
 .t-enter-active,
 .t-leave-active {

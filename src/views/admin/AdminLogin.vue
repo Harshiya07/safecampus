@@ -54,7 +54,7 @@ async function submit() {
   width: min(100%, 400px);
 }
 h1 {
-  font-size: 30px;
+  font-size: 44px;
 }
 .err {
   color: var(--help);

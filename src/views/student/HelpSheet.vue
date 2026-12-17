@@ -67,19 +67,19 @@ async function onFile(e: Event) {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: color-mix(in srgb, var(--text) 30%, transparent);
-  backdrop-filter: blur(3px);
+  background: color-mix(in srgb, #121014 45%, transparent);
   display: grid;
   align-items: end;
   justify-items: center;
 }
 .sheet {
   width: min(100%, 520px);
-  padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
-  border-radius: 26px 26px 0 0;
-  background: var(--bg);
-  box-shadow: 0 -12px 30px var(--lo);
-  animation: up 0.25s ease;
+  padding: 20px 20px calc(22px + env(safe-area-inset-bottom));
+  border-radius: var(--r) var(--r) 0 0;
+  background: var(--paper);
+  border: 1.5px solid var(--rule);
+  border-bottom: 0;
+  animation: up 0.22s ease;
 }
 @keyframes up {
   from {
@@ -90,8 +90,8 @@ async function onFile(e: Event) {
 .thumb {
   width: 46px;
   height: 46px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   object-fit: cover;
-  box-shadow: var(--raised-sm);
+  border: 1.5px solid var(--rule);
 }
 </style>

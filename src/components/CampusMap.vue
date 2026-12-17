@@ -71,8 +71,8 @@ watch(
   width: 100%;
   height: 100%;
   min-height: 320px;
-  border-radius: 16px;
-  background: var(--bg-2);
+  border-radius: var(--r-sm);
+  background: var(--paper-2);
 }
 :deep(.leaflet-container) {
   font-family: var(--body);
@@ -82,16 +82,16 @@ watch(
   filter: var(--map-filter);
 }
 :deep(.leaflet-tooltip) {
-  background: var(--bg);
+  background: var(--paper);
   color: var(--text);
-  border: 0;
-  border-radius: 10px;
-  box-shadow: var(--raised-sm);
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-sm);
+  box-shadow: none;
   font-weight: 600;
   font-size: 12px;
 }
 :deep(.leaflet-control-attribution) {
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
   color: var(--faint);
   font-size: 10px;
 }
@@ -99,47 +99,44 @@ watch(
   color: var(--muted);
 }
 :deep(.leaflet-bar a) {
-  background: var(--bg);
+  background: var(--paper);
   color: var(--text);
-  border-color: var(--line);
+  border-color: var(--rule);
 }
 :deep(.pin) {
   display: block;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid var(--bg-3);
-  box-shadow: 0 2px 6px var(--lo);
+  border: 1.5px solid #121014;
 }
 :deep(.pin--safe) {
-  background: var(--safe);
+  background: var(--p-safe);
   width: 12px;
   height: 12px;
   margin: 3px;
 }
 :deep(.pin--person) {
-  background: var(--info, #6aa8ff);
+  background: var(--p-info);
   width: 12px;
   height: 12px;
   margin: 3px;
 }
 :deep(.pin--handled) {
-  background: var(--handled);
+  background: var(--p-handled);
   width: 16px;
   height: 16px;
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--handled) 35%, transparent),
-    0 0 14px var(--handled);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-handled) 45%, transparent);
 }
 :deep(.pin--pending) {
-  background: var(--warn);
+  background: var(--p-warn);
   width: 14px;
   height: 14px;
   margin: 2px;
 }
 :deep(.pin--help),
 :deep(.pin--sos) {
-  background: var(--help);
+  background: var(--p-help);
   animation: ping 1.6s ease-out infinite;
 }
 @keyframes ping {

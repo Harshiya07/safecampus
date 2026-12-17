@@ -8,8 +8,8 @@ defineProps<{
 </script>
 
 <template>
-  <div class="tile mirror" :class="tone && [`tile--${tone}`, 'tinted', `tone-${tone}`]">
-    <span class="eyebrow">{{ label }}</span>
+  <div class="tile mirror" :class="tone && ['tinted', `tone-${tone}`]">
+    <span class="slash">{{ label }}</span>
     <span class="num">{{ value }}</span>
     <span v-if="hint" class="hint mono">{{ hint }}</span>
   </div>
@@ -17,44 +17,16 @@ defineProps<{
 
 <style scoped>
 .tile {
-  padding: 16px 18px;
+  padding: 12px 14px 14px;
   display: grid;
-  gap: 10px;
-  border-radius: 18px;
+  gap: 12px;
+  align-content: start;
 }
-.tile::after {
-  content: '';
-  position: absolute;
-  left: 18px;
-  top: 0;
-  width: 34px;
-  height: 4px;
-  border-radius: 0 0 4px 4px;
-  background: var(--tone, var(--muted));
+.slash {
+  font-size: 10px;
 }
-.tile--safe {
-  --tone: var(--safe);
-}
-.tile--handled {
-  --tone: var(--handled);
-}
-.tile--handled .num {
-  color: var(--handled);
-}
-.tile--help {
-  --tone: var(--help);
-}
-.tile--warn {
-  --tone: var(--warn);
-}
-.tile--info {
-  --tone: var(--info);
-}
-.tile--help .num {
-  color: var(--help);
-}
-.tile[class*='tile--'] .num {
-  color: var(--tone);
+.num {
+  font-size: clamp(40px, 5vw, 60px);
 }
 .hint {
   font-size: 11px;

@@ -34,7 +34,7 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 ## Screenshots
 
-Two themes, switched with the sun/moon button: **retro pastel** (default) and **dark**.
+Two themes, switched with the sun/moon button: **day** (default) and **night**.
 
 | Sign in                                               | Live alert                                        | Help request                                                | Help sent                                                 |
 | ----------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
@@ -100,14 +100,11 @@ Two themes, switched with the sun/moon button: **retro pastel** (default) and **
 
 No UI kit: every component (SOS button, stat tiles, alert ticket, map, sheets) is hand-built on a small CSS design system.
 
-### Design: pastel neumorphism, light and dark
+### Design: retro design brief
 
-A soft-UI system (`src/styles/base.css`) where panels are pushed _out_ of the surface and inputs are pressed _into_ it; buttons press in when tapped. Two themes, switched with the sun/moon button and remembered per device:
+A flat, printed-matter look (`src/styles/base.css`): cream paper sheets with ink rules on a sand page, big condensed uppercase headlines, mono labels written like form fields (`STATUS / ALL CLEAR`), outlined pill tags and solid blocks of colour. No soft shadows: buttons are pills that fill with ink on hover.
 
-- **Retro pastel** (default): a warm cream surface with soft coral, peach, butter, sage, dusty-blue and lavender, and big retro circles and faint rings behind the panels.
-- **Dark**: a charcoal neumorphic surface with purple accents, concentric rings and a dark map.
-
-Colour always means something: sage = safe, coral = needs help / SOS, peach = handled by security but not yet confirmed safe, butter = no reply, blue = info. All colours are theme tokens, so components never hard-code either theme. The **SOS button keeps the original dark glass card** in both themes, so the one control that must never be missed looks different from everything else. During a critical alert the surface warms to coral/red with a pulsing edge. Type: Manrope (UI), IBM Plex Mono (data). Respects `prefers-reduced-motion`.
+Colour always means something: sage = safe, red = needs help / SOS, orange = handled by security but not yet confirmed safe, mustard = no reply, blue = info. Two editions, switched with the sun/moon button and remembered per device: **day** (cream) and **night** (navy). All colours are theme tokens, so components never hard-code either theme. During a critical alert the whole page turns red with moving hazard stripes. The **SOS button keeps its dark glass card**, so the one control that must never be missed looks different from everything else. Type: Archivo (headlines and UI), DM Serif Display (accent), IBM Plex Mono (labels and data). Respects `prefers-reduced-motion`.
 
 ## Architecture
 

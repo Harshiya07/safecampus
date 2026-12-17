@@ -151,9 +151,7 @@ onBeforeUnmount(close)
   transition: transform 0.18s ease;
 }
 .gs-trigger.open {
-  box-shadow:
-    var(--inset),
-    0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  border-bottom-color: var(--accent);
 }
 .gs-trigger.open svg {
   transform: rotate(180deg);
@@ -178,9 +176,10 @@ onBeforeUnmount(close)
   list-style: none;
   max-height: 320px;
   overflow-y: auto;
-  border-radius: 16px;
-  background: var(--bg);
-  box-shadow: var(--raised);
+  border-radius: var(--r);
+  background: var(--paper);
+  border: 1.5px solid var(--rule);
+  box-shadow: var(--pop);
   animation: drop 0.16s ease-out;
 }
 .gs-list.up {
@@ -195,15 +194,15 @@ onBeforeUnmount(close)
   justify-content: space-between;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hair);
   cursor: pointer;
-  color: var(--muted);
+  color: var(--text);
   font-size: 15px;
 }
 .gs-list li.active {
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: var(--inset-sm);
+  background: var(--ink);
+  color: var(--paper);
 }
 .gs-list li.selected {
   color: var(--text);

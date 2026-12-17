@@ -21,10 +21,10 @@ function logout() {
 
 <template>
   <div class="shell">
-    <aside class="side mirror tinted tone-plum">
+    <aside class="side mirror">
       <div class="brand">
         <div class="spread">
-          <strong>SafeCampus</strong>
+          <strong><span class="mk" aria-hidden="true">✳</span>SafeCampus</strong>
           <ThemeToggle />
         </div>
         <span class="eyebrow">Control room · {{ CAMPUS.name }}</span>
@@ -65,8 +65,26 @@ function logout() {
 }
 .brand strong {
   display: block;
-  font: 800 22px/1 var(--display);
-  margin-bottom: 6px;
+  font: 700 22px/1 var(--display);
+  font-stretch: 85%;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.brand :deep(.toggle) {
+  width: 34px;
+  height: 34px;
+}
+.brand strong {
+  font-size: 19px;
+  white-space: nowrap;
+}
+.mk {
+  color: var(--accent);
+  margin-right: 6px;
+}
+.brand {
+  padding-bottom: 16px;
+  border-bottom: 1.5px solid var(--rule);
 }
 nav,
 .bottom {
@@ -81,9 +99,12 @@ nav,
   align-items: center;
   gap: 12px;
   padding: 11px 12px;
-  border-radius: 12px;
+  border-radius: 999px;
   text-decoration: none;
-  color: var(--muted);
+  color: var(--text);
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.06em;
   background: none;
   border: 0;
   cursor: pointer;
@@ -91,17 +112,16 @@ nav,
   text-align: left;
 }
 .nav:hover {
-  color: var(--text);
-  box-shadow: var(--inset-sm);
+  background: var(--paper-2);
 }
 .nav--on {
   color: var(--text);
   font-weight: 700;
-  background: var(--bg);
-  box-shadow: var(--raised-sm);
+  background: var(--ink);
+  color: var(--paper);
 }
-.nav--on :deep(svg) {
-  color: var(--accent);
+.nav--on:hover {
+  background: var(--ink);
 }
 .content {
   min-width: 0;
