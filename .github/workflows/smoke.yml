@@ -1,0 +1,21 @@
+name: Post-deploy smoke test
+
+# Vercel reports each deployment to GitHub; this runs against the URL it just deployed.
+on: deployment_status
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: App shell is served
+        run: curl --fail --silent --show-error "${{ github.event.deployment_status.environment_url }}/" -o /dev/null
+
+      - name: API and database are healthy
+        run: |
+          body=$(curl --fail --silent --show-error "${{ github.event.deployment_status.environment_url }}/api/health")
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+
+      - name: Service worker is published
+        run: curl --fail --silent --show-error "${{ github.event.deployment_status.environment_url }}/sw.js" -o /dev/null

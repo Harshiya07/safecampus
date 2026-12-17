@@ -1,0 +1,128 @@
+<script setup lang="ts">
+/** Leaflet map with status-coloured pins. Re-renders pins when `points` change; pans to `focus`. */
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { CAMPUS } from '../../shared/campus'
+
+export interface MapPoint {
+  id: string | number
+  lat: number
+  lng: number
+  tone: 'safe' | 'help' | 'sos'
+  label: string
+}
+
+const props = defineProps<{ points: MapPoint[]; focus?: string | number | null }>()
+const el = ref<HTMLDivElement>()
+let map: L.Map | undefined
+let layer: L.LayerGroup | undefined
+let fitted = false
+
+function render() {
+  if (!map || !layer) return
+  layer.clearLayers()
+  for (const p of props.points) {
+    const icon = L.divIcon({
+      className: '',
+      html: `<span class="pin pin--${p.tone}"></span>`,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9]
+    })
+    L.marker([p.lat, p.lng], { icon, title: p.label, alt: p.label }).bindTooltip(p.label).addTo(layer)
+  }
+  if (!fitted && props.points.length > 1) {
+    map.invalidateSize()
+    map.fitBounds(L.latLngBounds(props.points.map((p) => [p.lat, p.lng])), { padding: [30, 30], maxZoom: 17 })
+    fitted = true
+  }
+}
+
+onMounted(() => {
+  map = L.map(el.value!, { zoomControl: true, attributionControl: true }).setView(CAMPUS.center, CAMPUS.zoom)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map)
+  layer = L.layerGroup().addTo(map)
+  render()
+})
+onBeforeUnmount(() => map?.remove())
+
+watch(() => props.points, render, { deep: true })
+watch(
+  () => props.focus,
+  (id) => {
+    const p = props.points.find((x) => x.id === id)
+    if (p && map) map.flyTo([p.lat, p.lng], 18, { duration: 0.6 })
+  }
+)
+</script>
+
+<template>
+  <div ref="el" class="map" role="region" aria-label="Campus map of check-ins" />
+</template>
+
+<style scoped>
+.map {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  border-radius: 16px;
+  background: #0e131a;
+}
+:deep(.leaflet-container) {
+  font-family: var(--body);
+}
+/* Dark map without an API key: invert the standard OSM tiles */
+:deep(.leaflet-tile-pane) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(0.92) saturate(0.35);
+}
+:deep(.leaflet-tooltip) {
+  background: #111720;
+  color: var(--text);
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  font-size: 12px;
+}
+:deep(.leaflet-control-attribution) {
+  background: rgba(11, 15, 20, 0.7);
+  color: var(--faint);
+  font-size: 10px;
+}
+:deep(.leaflet-control-attribution a) {
+  color: var(--muted);
+}
+:deep(.leaflet-bar a) {
+  background: #111720;
+  color: var(--text);
+  border-color: var(--line);
+}
+:deep(.pin) {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.3);
+}
+:deep(.pin--safe) {
+  background: var(--safe);
+  width: 12px;
+  height: 12px;
+  margin: 3px;
+}
+:deep(.pin--help),
+:deep(.pin--sos) {
+  background: var(--help);
+  animation: ping 1.6s ease-out infinite;
+}
+@keyframes ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 78, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(255, 90, 78, 0);
+  }
+}
+</style>

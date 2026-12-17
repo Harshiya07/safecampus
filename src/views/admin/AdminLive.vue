@@ -1,0 +1,554 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import Icon from '@/components/Icon.vue'
+import StatTile from '@/components/StatTile.vue'
+import CampusMap, { type MapPoint } from '@/components/CampusMap.vue'
+import { useAdmin } from '@/stores/admin'
+import { useToast } from '@/stores/toast'
+import { api } from '@/lib/api'
+import { clock, elapsed, timeAgo } from '@/lib/format'
+import { useNow } from '@/lib/useNow'
+import type { PersonStatus } from '@/lib/tracker'
+
+const admin = useAdmin()
+const toast = useToast()
+const now = useNow(1000)
+const focus = ref<string | number | null>(null)
+const filter = ref<PersonStatus | 'all'>('all')
+const search = ref('')
+const photo = ref<string | null>(null)
+const busy = ref(false)
+
+onMounted(admin.startPolling)
+onBeforeUnmount(admin.stopPolling)
+
+const alert = computed(() => admin.data?.alert ?? null)
+const live = computed(() => alert.value?.status === 'active')
+const s = computed(() => admin.summary)
+
+/** Help requests (for this alert) + SOS (any time), newest first, unhandled on top */
+const queue = computed(() => {
+  const help = (s.value?.people ?? [])
+    .filter((p) => p.state === 'help' && p.checkin)
+    .map((p) => ({
+      key: `c${p.checkin!.id}`,
+      id: p.checkin!.id,
+      kind: 'help' as const,
+      name: p.name,
+      roll: p.roll,
+      building: p.building,
+      note: p.checkin!.note,
+      at: p.checkin!.updated_at,
+      handled: p.checkin!.handled,
+      hasPhoto: p.checkin!.has_photo,
+      lat: p.checkin!.lat,
+      lng: p.checkin!.lng
+    }))
+  const sos = (admin.data?.sos ?? []).map((x) => ({
+    key: `s${x.id}`,
+    id: x.id,
+    kind: 'sos' as const,
+    name: x.name,
+    roll: x.roll,
+    building: x.building,
+    note: x.note,
+    at: x.created_at,
+    handled: false,
+    hasPhoto: x.has_photo,
+    lat: x.lat,
+    lng: x.lng
+  }))
+  return [...sos, ...help].sort((a, b) => Number(a.handled) - Number(b.handled) || +new Date(b.at) - +new Date(a.at))
+})
+
+const points = computed<MapPoint[]>(() => [
+  ...(s.value?.people ?? [])
+    .filter((p) => p.checkin?.lat != null)
+    .map((p) => ({
+      id: `c${p.checkin!.id}`,
+      lat: p.checkin!.lat!,
+      lng: p.checkin!.lng!,
+      tone: p.state === 'safe' ? ('safe' as const) : ('help' as const),
+      label: `${p.name} · ${p.state}`
+    })),
+  ...(admin.data?.sos ?? [])
+    .filter((x) => x.lat != null)
+    .map((x) => ({
+      id: `s${x.id}`,
+      lat: x.lat!,
+      lng: x.lng!,
+      tone: 'sos' as const,
+      label: `SOS · ${x.name}`
+    }))
+])
+
+const people = computed(() => {
+  const q = search.value.toLowerCase()
+  return (s.value?.people ?? [])
+    .filter((p) => filter.value === 'all' || p.state === filter.value)
+    .filter((p) => !q || p.name.toLowerCase().includes(q) || p.roll.includes(q) || p.building.toLowerCase().includes(q))
+    .sort((a, b) => ({ help: 0, pending: 1, safe: 2 })[a.state] - { help: 0, pending: 1, safe: 2 }[b.state])
+})
+
+async function handled(id: number) {
+  await api(`/api/checkins?id=${id}`, { method: 'PATCH', admin: true })
+  toast.ok('Marked as handled')
+  admin.refresh()
+}
+async function viewPhoto(id: number) {
+  photo.value = (await api<{ photo: string }>(`/api/checkins?id=${id}&photo=1`, { admin: true })).photo
+}
+async function resolve() {
+  if (!alert.value || !confirm(`Send "All clear" for "${alert.value.title}"?`)) return
+  busy.value = true
+  try {
+    const r = await api<{ pushed: number }>(`/api/alerts?id=${alert.value.id}`, { method: 'PATCH', admin: true })
+    toast.ok(`All clear sent${r.pushed ? ` to ${r.pushed} devices` : ''}`)
+    admin.refresh()
+  } finally {
+    busy.value = false
+  }
+}
+async function seed() {
+  busy.value = true
+  try {
+    const r = await api<{ added: number; responses: number }>('/api/devices?seed=1', { method: 'POST', admin: true })
+    toast.ok(`Added ${r.added} demo students${r.responses ? `, ${r.responses} responded` : ''}`)
+    admin.refresh()
+  } finally {
+    busy.value = false
+  }
+}
+async function clearDemo() {
+  if (!confirm('Remove all demo students and their check-ins?')) return
+  await api('/api/devices?demo=1', { method: 'DELETE', admin: true })
+  toast.ok('Demo data cleared')
+  admin.refresh()
+}
+const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
+</script>
+
+<template>
+  <div class="live stack">
+    <p v-if="admin.error" class="chip chip--critical">{{ admin.error }}</p>
+
+    <!-- Header -->
+    <header v-if="alert" class="mirror pad head" :class="`head--${alert.severity}`">
+      <div class="stack tight">
+        <div class="row wrap">
+          <span class="chip" :class="live ? `chip--${alert.severity} chip--live` : 'chip--muted'">{{
+            live ? alert.severity : 'resolved'
+          }}</span>
+          <span class="mono muted small">{{ alert.zone }} · sent {{ clock(alert.created_at) }}</span>
+        </div>
+        <h1>{{ alert.title }}</h1>
+        <p class="muted">{{ alert.message }}</p>
+      </div>
+      <div class="timer">
+        <span class="eyebrow">{{ live ? 'Elapsed' : 'Duration' }}</span>
+        <span class="clock mono">{{ elapsed(alert.created_at, live ? now : +new Date(alert.resolved_at!)) }}</span>
+        <button v-if="live" class="btn btn--chrome btn--sm" :disabled="busy" @click="resolve">
+          <Icon name="shield" size="16" /> All clear
+        </button>
+        <RouterLink v-else to="/admin/new" class="btn btn--sm">New alert</RouterLink>
+      </div>
+    </header>
+
+    <section v-else-if="admin.data" class="mirror pad empty">
+      <span class="eyebrow">No alert has been sent yet</span>
+      <h1>Quiet night.</h1>
+      <p class="muted">
+        When you send an alert, every registered student gets a push notification and a one-tap check-in. This screen
+        turns into a live roll call.
+      </p>
+      <RouterLink to="/admin/new" class="btn btn--chrome"><Icon name="siren" size="18" /> Send an alert</RouterLink>
+    </section>
+
+    <!-- Numbers -->
+    <section v-if="s && alert" class="stats">
+      <StatTile label="Safe" :value="s.safe" tone="safe" />
+      <StatTile label="Need help" :value="s.help" tone="help" />
+      <StatTile label="No response" :value="s.pending" tone="warn" />
+      <StatTile
+        label="Accounted for"
+        :value="`${s.responseRate}%`"
+        tone="info"
+        :hint="`${s.total - s.pending} of ${s.total} students`"
+      />
+    </section>
+    <div
+      v-if="s && alert && s.total"
+      class="bar"
+      role="img"
+      :aria-label="`${s.safe} safe, ${s.help} need help, ${s.pending} no response`"
+    >
+      <i class="b-safe" :style="{ width: pct(s.safe) + '%' }" /><i
+        class="b-help"
+        :style="{ width: pct(s.help) + '%' }"
+      /><i class="b-pend" :style="{ width: pct(s.pending) + '%' }" />
+    </div>
+
+    <!-- Map + queue -->
+    <section class="split">
+      <div class="mirror map-wrap"><CampusMap :points="points" :focus="focus" /></div>
+      <div class="mirror pad queue stack">
+        <div class="spread">
+          <h2>Help queue</h2>
+          <span class="chip" :class="queue.some((q) => !q.handled) ? 'chip--help chip--live' : 'chip--muted'"
+            >{{ queue.filter((q) => !q.handled).length }} open</span
+          >
+        </div>
+        <p v-if="!queue.length" class="muted small">
+          Nobody has asked for help. SOS presses from students appear here instantly.
+        </p>
+        <ul class="list">
+          <li v-for="q in queue" :key="q.key" class="item" :class="{ done: q.handled }">
+            <div class="spread">
+              <b>{{ q.name }}</b>
+              <span class="chip" :class="q.kind === 'sos' ? 'chip--sos' : 'chip--help'">{{ q.kind }}</span>
+            </div>
+            <p class="mono muted small">{{ q.roll }} · {{ q.building }} · {{ timeAgo(q.at, now) }}</p>
+            <p v-if="q.note" class="note">“{{ q.note }}”</p>
+            <div class="row wrap">
+              <button v-if="q.lat != null" class="btn btn--sm" @click="focus = q.key">
+                <Icon name="pin" size="14" /> Locate
+              </button>
+              <button v-if="q.hasPhoto" class="btn btn--sm" @click="viewPhoto(q.id)">
+                <Icon name="camera" size="14" /> Photo
+              </button>
+              <button v-if="!q.handled" class="btn btn--sm btn--safe" @click="handled(q.id)">
+                <Icon name="check" size="14" /> Handled
+              </button>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Buildings -->
+    <section v-if="s && alert && s.buildings.length" class="mirror pad">
+      <h2>By building</h2>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Building</th>
+            <th>Safe</th>
+            <th>Help</th>
+            <th>No reply</th>
+            <th class="w">Progress</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="b in s.buildings" :key="b.name">
+            <td>{{ b.name }}</td>
+            <td class="mono">{{ b.safe }}</td>
+            <td class="mono help">{{ b.help || '' }}</td>
+            <td class="mono">{{ b.pending }}</td>
+            <td>
+              <div class="mini">
+                <i class="b-safe" :style="{ width: (b.safe / b.total) * 100 + '%' }" /><i
+                  class="b-help"
+                  :style="{ width: (b.help / b.total) * 100 + '%' }"
+                />
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Roster -->
+    <section v-if="s && alert" class="mirror pad stack">
+      <div class="spread wrap">
+        <h2>Roll call</h2>
+        <div class="row wrap">
+          <input
+            v-model="search"
+            class="input search"
+            placeholder="Search name, roll, building"
+            aria-label="Search students"
+          />
+          <div class="seg" role="tablist" aria-label="Filter">
+            <button
+              v-for="f in ['all', 'help', 'pending', 'safe'] as const"
+              :key="f"
+              role="tab"
+              :aria-selected="filter === f"
+              :class="{ on: filter === f }"
+              @click="filter = f"
+            >
+              {{ f === 'pending' ? 'no reply' : f }}
+            </button>
+          </div>
+        </div>
+      </div>
+      <p v-if="!people.length" class="muted small">No students match.</p>
+      <ul class="roster">
+        <li v-for="p in people.slice(0, 120)" :key="p.id">
+          <span class="dot" :class="`dot--${p.state}`" />
+          <span class="nm">{{ p.name }}</span>
+          <span class="mono muted small">{{ p.roll }}</span>
+          <span class="muted small">{{ p.building }}</span>
+          <span class="mono muted small right">{{ p.checkin ? timeAgo(p.checkin.updated_at, now) : '—' }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Demo tools -->
+    <section class="mirror pad demo row wrap">
+      <Icon name="users" />
+      <div class="grow">
+        <b>Demo tools</b>
+        <p class="muted small">
+          {{ admin.data?.devices.length ?? 0 }} registered devices. Add fake students to show the tracker working during
+          a demo.
+        </p>
+      </div>
+      <button class="btn btn--sm" :disabled="busy" @click="seed">Add 48 demo students</button>
+      <button class="btn btn--sm" @click="clearDemo">Clear demo data</button>
+    </section>
+
+    <div v-if="photo" class="scrim" @click="photo = null" @keydown.esc="photo = null">
+      <img :src="photo" alt="Photo attached to help request" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.live {
+  gap: 16px;
+}
+.small {
+  font-size: 12px;
+}
+.tight {
+  gap: 8px;
+}
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 18px;
+  align-items: center;
+  border-left: 4px solid var(--tone, var(--muted));
+}
+.head--critical {
+  --tone: var(--help);
+}
+.head--warning {
+  --tone: var(--warn);
+}
+.head--info {
+  --tone: var(--info);
+}
+.head h1 {
+  font-size: clamp(26px, 3.4vw, 38px);
+}
+.timer {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+.clock {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 36px 28px;
+}
+.empty h1 {
+  font-size: 44px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.bar,
+.mini {
+  display: flex;
+  height: 10px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.07);
+}
+.mini {
+  height: 6px;
+}
+.bar i,
+.mini i {
+  transition: width 0.5s ease;
+}
+.b-safe {
+  background: var(--safe);
+}
+.b-help {
+  background: var(--help);
+}
+.b-pend {
+  background: var(--warn);
+  opacity: 0.55;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 16px;
+}
+.map-wrap {
+  padding: 6px;
+  min-height: 420px;
+  display: grid;
+}
+.queue {
+  max-height: 520px;
+  overflow: auto;
+}
+.queue h2,
+section > h2 {
+  font-size: 20px;
+}
+.list,
+.roster {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.item {
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+}
+.item.done {
+  opacity: 0.5;
+}
+.note {
+  font-size: 14px;
+  color: #e3d6d4;
+}
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.tbl th {
+  text-align: left;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.tbl td {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.tbl .w {
+  width: 32%;
+}
+.help {
+  color: var(--help);
+}
+.search {
+  min-height: 38px;
+  width: 230px;
+}
+.seg {
+  display: flex;
+  padding: 3px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
+}
+.seg button {
+  border: 0;
+  background: none;
+  padding: 6px 12px;
+  border-radius: 99px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  text-transform: capitalize;
+}
+.seg .on {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+}
+.roster li {
+  display: grid;
+  grid-template-columns: 12px 1.4fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.right {
+  text-align: right;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.dot--safe {
+  background: var(--safe);
+}
+.dot--help {
+  background: var(--help);
+}
+.dot--pending {
+  background: transparent;
+  border: 2px solid var(--warn);
+}
+.grow {
+  flex: 1;
+  min-width: 200px;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: grid;
+  place-items: center;
+  z-index: 1500;
+  cursor: zoom-out;
+}
+.scrim img {
+  max-width: 92vw;
+  max-height: 88vh;
+  border-radius: 16px;
+}
+@media (max-width: 1100px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .head {
+    grid-template-columns: 1fr;
+  }
+  .timer {
+    justify-items: start;
+  }
+  .roster li {
+    grid-template-columns: 12px 1fr auto;
+  }
+  .roster li > :nth-child(3),
+  .roster li > :nth-child(4) {
+    display: none;
+  }
+}
+</style>
