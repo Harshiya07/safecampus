@@ -33,21 +33,6 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 - **Instant SOS confirmation.** It uses the location already shared instead of waiting for a fresh GPS fix.
 - **Glass dropdowns and lists everywhere**, replacing the browser's default select menu.
 
-## Screenshots
-
-Two themes, switched with the sun/moon button: **day** (default) and **night**.
-
-| Sign in                                               | Live alert                                        | Help request                                                | Help sent                                                 |
-| ----------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
-| ![Sign in](docs/screenshots/0-sign-in.jpg)            | ![Alert](docs/screenshots/3-alert.jpg)            | ![Help sheet](docs/screenshots/4-help-sheet.jpg)            | ![Help sent](docs/screenshots/5-help-sent.jpg)            |
-| ![Sign in, dark](docs/screenshots/0-sign-in-dark.jpg) | ![Alert, dark](docs/screenshots/3-alert-dark.jpg) | ![Help sheet, dark](docs/screenshots/4-help-sheet-dark.jpg) | ![Help sent, dark](docs/screenshots/5-help-sent-dark.jpg) |
-
-![Control room: live roll call, map and help queue](docs/screenshots/6-control-room.jpg)
-
-![Control room, dark theme](docs/screenshots/6-control-room-dark.jpg)
-
----
-
 ## What it does
 
 ### Student app (`/`)
@@ -85,19 +70,13 @@ Two themes, switched with the sun/moon button: **day** (default) and **night**.
 | State   | **Pinia** (setup stores)                                                                   | `student`, `admin`, `toast` stores                   |
 | Routing | **Vue Router**, hash history                                                               | Works on any static host and inside a native WebView |
 | Build   | **Vite** + **vite-plugin-pwa** (injectManifest)                                            | Custom service worker for push + offline app shell   |
-| Map     | **Leaflet** + OpenStreetMap tiles (darkened with a CSS filter, no API key)                 |                                                      |
+| Map     | **Leaflet** + OpenStreetMap tiles (tinted with a CSS filter, no API key)                   |                                                      |
 | API     | **Vercel serverless functions** (`/api/*.ts`)                                              | No server to manage; same repo                       |
 | DB      | **Postgres**: Neon in production, **PGlite** (Postgres compiled to WASM) in memory locally | The same SQL runs in both                            |
 | Push    | **web-push** (VAPID)                                                                       | Standard Web Push; no Firebase lock-in               |
 | Tests   | **Vitest**                                                                                 | Accountability maths in `src/lib/tracker.ts`         |
 
 No UI kit: every component (SOS button, stat tiles, alert ticket, map, sheets) is hand-built on a small CSS design system.
-
-### Design: retro design brief
-
-A flat, printed-matter look (`src/styles/base.css`): cream paper sheets with ink rules on a sand page, big condensed uppercase headlines, mono labels written like form fields (`STATUS / ALL CLEAR`), outlined pill tags and solid blocks of colour. No soft shadows: buttons are pills that fill with ink on hover.
-
-Colour always means something: sage = safe, red = needs help / SOS, orange = handled by security but not yet confirmed safe, mustard = no reply, blue = info. Two editions, switched with the sun/moon button and remembered per device: **day** (cream) and **night** (navy). All colours are theme tokens, so components never hard-code either theme. During a critical alert the page gets moving pastel-red hazard stripes. The **SOS button keeps its dark glass card**, so the one control that must never be missed looks different from everything else. Type: Archivo (headlines and UI), DM Serif Display (accent), IBM Plex Mono (labels and data). Respects `prefers-reduced-motion`.
 
 ## Architecture
 
@@ -165,42 +144,6 @@ Student app: `http://localhost:5173` · Control room: `http://localhost:5173/#/a
 
 To test on your phone, open the dev server's network URL. Geolocation and push need HTTPS, so use the deployed URL for those.
 
-## Deploy (Vercel)
-
-1. `npx vercel` (first time: links the project).
-2. In the Vercel dashboard → **Storage** → create a **Neon Postgres** database and connect it to the project. This sets `DATABASE_URL`.
-3. Add these environment variables (Settings → Environment Variables):
-   - `ADMIN_PASSCODE`: your control-room passcode
-   - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`: from `npm run vapid`
-   - `VAPID_SUBJECT`: `mailto:you@example.com`
-   - `SESSION_SECRET`: a long random string (`openssl rand -base64 48`)
-   - `SMTP_USER` and `SMTP_PASS`: a Google account and an [app password](https://myaccount.google.com/apppasswords). Recommended, because Thapar's Google-hosted inboxes accept mail sent through Google's own servers. Or, as a fallback:
-   - `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`: from Brevo → SMTP & API → API keys; the sender address must be verified in Brevo → Senders
-4. `npx vercel --prod`
-
-## Android app
-
-The `android/` folder is a Capacitor project that wraps the same Vue build. The native code lives in `android/app/src/main/java/com/harshiya/safecampus/`:
-
-| File                  | What it does                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `SafetyPlugin.java`   | JS ↔ native bridge (`Safety.start/stop/status` in `src/lib/native.ts`); asks for the notification and location permissions |
-| `SafetyService.java`  | Foreground service: polls `/api/me`, raises the alarm, reminds every 45 s, shares location, posts "All clear"              |
-| `AlarmActivity.java`  | The red full-screen emergency screen, shown over the lock screen with alarm sound and vibration                            |
-| `ActionReceiver.java` | "I'm safe" / "I need help" buttons on the notification                                                                     |
-
-Build it yourself (needs JDK 21 and the Android SDK):
-
-```bash
-VITE_API_BASE=https://safecampus-omega.vercel.app npx vite build
-npx cap sync android
-cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-debug.apk
-```
-
-CI (`.github/workflows/android.yml`) does the same on every push and publishes the result as the **Latest APK** release. The APK is signed with a demo key committed to the repo, so each new build installs over the previous one. A Play Store release would use a private key.
-
-Without `DATABASE_URL` the API falls back to an in-memory database: fine for a quick look, but data resets whenever the function cold-starts.
-
 ## Demo script (2 minutes)
 
 1. On your phone, open the site → register → **Allow** notifications → _Add to Home Screen_.
@@ -222,11 +165,3 @@ src/
   sw.ts         service worker: precache + push + notification click
 dev/            Vite plugin that runs /api functions during `npm run dev`
 ```
-
-## Limitations / next steps
-
-- Admin auth is a single shared passcode. A real deployment would use per-user accounts and roles.
-- Sign-in proves the user owns a `@thapar.edu` inbox; production would use the university's SSO.
-- The Android service polls every 15–30 s instead of using Firebase Cloud Messaging. That avoids a Firebase project, but Android's Doze mode can delay polling on a phone left idle for a long time. FCM high-priority messages would be the production fix.
-- Building coordinates are approximate (`shared/campus.ts`).
-- Possible next steps: FCM push for the Android app, SMS fallback for students without data, drill analytics (time to 90% accounted for).
