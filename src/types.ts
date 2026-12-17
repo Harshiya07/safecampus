@@ -1,9 +1,12 @@
 import type { CheckinStatus, Severity } from '../shared/campus'
 
+export type Role = 'student' | 'faculty'
+
 export interface Profile {
   name: string
   roll: string
   building: string
+  role: Role
 }
 
 export interface Alert {
@@ -15,6 +18,7 @@ export interface Alert {
   status?: 'active' | 'resolved'
   created_at: string
   resolved_at?: string | null
+  nudged_at?: string | null
   safe?: number
   help?: number
   responses?: number
@@ -42,6 +46,13 @@ export interface Device {
   building: string
   demo: boolean
   last_seen: string
+  email?: string | null
+  role?: Role
+  /** Automatic location, sent by the phone while this person hasn't answered the live alert */
+  loc_lat?: number | null
+  loc_lng?: number | null
+  loc_acc?: number | null
+  loc_at?: string | null
 }
 
 export interface SosItem {

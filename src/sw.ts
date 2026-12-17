@@ -19,7 +19,10 @@ self.addEventListener('push', (event) => {
       tag: `alert-${data.alertId ?? 'x'}`,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      requireInteraction: critical,
+      requireInteraction: critical || data.reminder,
+      // Reminders reuse the alert's tag but must buzz again
+      // @ts-expect-error renotify is supported in Chromium but missing from the TS lib
+      renotify: !!data.reminder,
       data: { url: '/' },
       // @ts-expect-error vibrate is supported on Android but missing from the TS lib
       vibrate: critical ? [300, 120, 300, 120, 300] : [150]

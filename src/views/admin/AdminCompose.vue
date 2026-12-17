@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GlassSelect from '@/components/GlassSelect.vue'
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '@/components/Icon.vue'
@@ -109,12 +110,10 @@ async function send() {
         </label>
       </fieldset>
 
-      <label class="field"
-        ><span>Who receives it</span>
-        <select v-model="form.zone" class="input">
-          <option v-for="z in zones" :key="z">{{ z }}</option>
-        </select>
-      </label>
+      <div class="field">
+        <span>Who receives it</span>
+        <GlassSelect v-model="form.zone" :options="zones" label="Who receives it" />
+      </div>
       <label class="field"
         ><span>Headline · {{ form.title.length }}/80</span>
         <input v-model="form.title" class="input" maxlength="80" required placeholder="Short and direct" />

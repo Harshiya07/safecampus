@@ -9,7 +9,7 @@ export interface MapPoint {
   id: string | number
   lat: number
   lng: number
-  tone: 'safe' | 'help' | 'sos'
+  tone: 'safe' | 'help' | 'sos' | 'pending' | 'person'
   label: string
 }
 
@@ -39,7 +39,10 @@ function render() {
 }
 
 onMounted(() => {
-  map = L.map(el.value!, { zoomControl: true, attributionControl: true }).setView(CAMPUS.center, CAMPUS.zoom)
+  map = L.map(el.value!, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView(
+    CAMPUS.center,
+    CAMPUS.zoom
+  )
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors'
@@ -111,6 +114,18 @@ watch(
   width: 12px;
   height: 12px;
   margin: 3px;
+}
+:deep(.pin--person) {
+  background: var(--info, #6aa8ff);
+  width: 12px;
+  height: 12px;
+  margin: 3px;
+}
+:deep(.pin--pending) {
+  background: var(--warn);
+  width: 14px;
+  height: 14px;
+  margin: 2px;
 }
 :deep(.pin--help),
 :deep(.pin--sos) {

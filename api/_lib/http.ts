@@ -15,7 +15,7 @@ type Handler = (req: VercelRequest, res: VercelResponse) => Promise<unknown>
 export function route(handlers: Partial<Record<'GET' | 'POST' | 'PATCH' | 'DELETE', Handler>>) {
   return async (req: VercelRequest, res: VercelResponse) => {
     res.setHeader('Access-Control-Allow-Origin', '*')
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-admin-key')
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-admin-key')
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS')
     if (req.method === 'OPTIONS') return res.status(204).send('')
 

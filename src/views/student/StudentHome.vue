@@ -4,6 +4,8 @@ import Icon from '@/components/Icon.vue'
 import SosButton from '@/components/SosButton.vue'
 import AlertTicket from '@/components/AlertTicket.vue'
 import Onboarding from './Onboarding.vue'
+import SignIn from './SignIn.vue'
+import { isNative, Safety } from '@/lib/native'
 import HelpSheet from './HelpSheet.vue'
 import { useStudent } from '@/stores/student'
 import { useToast } from '@/stores/toast'
@@ -47,11 +49,14 @@ async function answer(status: 'safe' | 'help', extra = {}) {
 }
 
 async function fireSos() {
-  await s.sos()
-  toast.show(
-    s.lastSos?.queued ? 'SOS saved — will send the moment you have signal' : 'SOS sent with your location',
-    s.lastSos?.queued ? 'info' : 'ok'
-  )
+  // Confirm immediately; the request goes out in the background
+  toast.ok('SOS sent — security has your location')
+  try {
+    await s.sos()
+    if (s.lastSos?.queued) toast.show('No signal — SOS saved, it sends the moment you’re back online', 'info')
+  } catch (e) {
+    toast.err(e instanceof Error ? `SOS failed: ${e.message}` : 'SOS failed — call campus security')
+  }
 }
 </script>
 
@@ -70,14 +75,44 @@ async function fireSos() {
       </span>
     </header>
 
-    <Onboarding v-if="!s.profile || editing" @done="editing = false" />
+    <SignIn v-if="!s.user" />
+    <Onboarding v-else-if="!s.profile || editing" @done="editing = false" />
 
-    <main v-if="s.profile && !editing" class="stack">
+    <main v-if="s.user && s.profile && !editing" class="stack">
+      <!-- Location sharing, always visible while signed in -->
+      <div
+        class="locbar mirror"
+        :class="s.location === 'granted' || isNative ? 'locbar--on' : 'locbar--off'"
+        role="status"
+      >
+        <Icon name="pin" size="16" />
+        <span v-if="s.location === 'granted' || isNative" class="grow"
+          >Your location is shared with campus security<template v-if="s.lastLocationAt">
+            · updated {{ timeAgo(s.lastLocationAt, now) }}</template
+          ></span
+        >
+        <span v-else-if="s.location === 'denied'" class="grow"
+          >Location is blocked — security can’t find you in an emergency. Allow it in your browser’s site
+          settings.</span
+        >
+        <span v-else class="grow">Allow location so security can find you in an emergency.</span>
+        <button
+          v-if="s.location === 'prompt' || s.location === 'unknown'"
+          class="btn btn--sm"
+          @click="s.shareLocation()"
+        >
+          Allow
+        </button>
+      </div>
+
       <div class="spread hello">
         <p>
           Hi <b>{{ s.profile.name.split(' ')[0] }}</b> <span class="muted">· {{ s.profile.building }}</span>
         </p>
-        <button class="link mono" @click="editing = true">edit</button>
+        <span class="row">
+          <button class="link mono" @click="editing = true">edit</button>
+          <button class="link mono" @click="s.signOut()">sign out</button>
+        </span>
       </div>
 
       <!-- Active alert -->
@@ -94,8 +129,10 @@ async function fireSos() {
               <Icon name="lifebuoy" size="28" /><span>I need help</span>
             </button>
           </div>
-          <p class="mono muted tiny">
-            <Icon name="pin" size="12" /> Location is shared only with campus security, only when you answer.
+          <p class="mono tiny" :class="s.sharingLocation || isNative ? 'sharing' : 'muted'">
+            <Icon name="pin" size="12" />
+            Until you answer, your location is shared with campus security automatically, and you’ll be reminded every
+            45 seconds.
           </p>
         </section>
 
@@ -135,8 +172,45 @@ async function fireSos() {
         </p>
       </section>
 
-      <!-- Notifications -->
-      <section v-if="s.push !== 'subscribed' && s.push !== 'granted'" class="mirror pad row notify">
+      <!-- Android: background protection status -->
+      <section v-if="isNative && s.protection" class="mirror pad row notify">
+        <Icon name="bell" size="22" />
+        <div class="grow">
+          <template v-if="!s.protection.notifications || !s.protection.location">
+            <b>Protection needs permissions</b>
+            <p class="muted tiny">
+              Allow {{ !s.protection.notifications ? 'notifications' : '' }}
+              {{ !s.protection.notifications && !s.protection.location ? 'and' : '' }}
+              {{ !s.protection.location ? 'location' : '' }} so alerts reach you when the app is closed.
+            </p>
+          </template>
+          <template v-else-if="!s.protection.fullScreen">
+            <b>Allow full-screen alerts</b>
+            <p class="muted tiny">Lets the red emergency screen appear over your lock screen.</p>
+          </template>
+          <template v-else>
+            <b>Protection on</b>
+            <p class="muted tiny">Alerts, the lock-screen alarm and reminders work even when the app is closed.</p>
+          </template>
+        </div>
+        <button
+          v-if="!s.protection.notifications || !s.protection.location"
+          class="btn btn--sm btn--chrome"
+          @click="Safety.openAppSettings()"
+        >
+          Settings
+        </button>
+        <button
+          v-else-if="!s.protection.fullScreen"
+          class="btn btn--sm btn--chrome"
+          @click="Safety.openFullScreenSettings()"
+        >
+          Allow
+        </button>
+      </section>
+
+      <!-- Web: notifications -->
+      <section v-if="!isNative && s.push !== 'subscribed' && s.push !== 'granted'" class="mirror pad row notify">
         <Icon name="bell" size="22" />
         <div class="grow">
           <b>{{ s.push === 'denied' ? 'Notifications are blocked' : 'Turn on emergency alerts' }}</b>
@@ -306,6 +380,24 @@ async function fireSos() {
 }
 .sent {
   color: var(--help);
+}
+.sharing {
+  color: var(--warn);
+}
+.locbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+.locbar--on {
+  color: #bff5dc;
+}
+.locbar--off {
+  color: #ffe1a8;
+  border-color: rgba(255, 196, 77, 0.35);
 }
 .foot {
   display: flex;

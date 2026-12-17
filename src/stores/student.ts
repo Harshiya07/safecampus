@@ -4,21 +4,34 @@ import { api, ApiError } from '@/lib/api'
 import { getDeviceId, profileStore } from '@/lib/device'
 import { flushOutbox, outbox, sendOrQueue } from '@/lib/queue'
 import { currentPushState, enablePush, getPosition, showLocalNotification, type PushState } from '@/lib/device-features'
+import { isNative, PUBLIC_ORIGIN, Safety, type ProtectionStatus } from '@/lib/native'
+import { session, type Session, type SessionUser } from '@/lib/session'
 import { ALL_CAMPUS } from '../../shared/campus'
 import type { Alert, Checkin, Profile } from '@/types'
 
 const POLL_MS = 5000
+/** Location is shared while signed in: this often normally… */
+const CALM_PING_MS = 60_000
+/** …and this often during a live alert I haven't answered. */
+const PING_MS = 30_000
+/** …and remind me ("Are you safe?") this often. */
+const REMIND_MS = 45_000
 
 export const useStudent = defineStore('student', () => {
   const deviceId = getDeviceId()
-  const profile = ref<Profile | null>(profileStore.get())
+  const user = ref<SessionUser | null>(session.get()?.user ?? null)
+  const profile = ref<Profile | null>(user.value ? profileStore.get() : null)
   const alerts = ref<Alert[]>([])
   const mine = ref<Record<number, Checkin>>({})
   const online = ref(navigator.onLine)
   const queued = ref(outbox.size())
   const lastSync = ref<number | null>(null)
   const push = ref<PushState>(currentPushState())
+  const protection = ref<ProtectionStatus | null>(null)
   const lastSos = ref<{ at: number; queued: boolean } | null>(null)
+  const sharingLocation = ref(false)
+  const location = ref<'unknown' | 'granted' | 'prompt' | 'denied'>('unknown')
+  const lastLocationAt = ref<number | null>(null)
 
   /** The alert that applies to me: campus-wide, or aimed at my building. */
   const current = computed(
@@ -26,10 +39,37 @@ export const useStudent = defineStore('student', () => {
   )
   const myCheckin = computed(() => (current.value ? (mine.value[current.value.id] ?? null) : null))
 
+  function signIn(s: Session) {
+    session.set(s)
+    user.value = s.user
+  }
+
+  async function signOut() {
+    if (isNative) await Safety.stop().catch(() => {})
+    session.clear()
+    profileStore.clear()
+    user.value = null
+    profile.value = null
+    alerts.value = []
+    mine.value = {}
+  }
+
   async function register(p: Profile) {
     await api('/api/devices', { method: 'POST', body: { id: deviceId, ...p } })
     profile.value = p
     profileStore.set(p)
+    startProtection()
+  }
+
+  /** Android: hand the session to the native background service (alarm, reminders, auto-location). */
+  async function startProtection() {
+    const token = session.get()?.token
+    if (!isNative || !token || !profile.value) return
+    try {
+      protection.value = await Safety.start({ apiBase: PUBLIC_ORIGIN, token, deviceId })
+    } catch {
+      protection.value = await Safety.status().catch(() => null)
+    }
   }
 
   /** Retries once after re-registering if the server has forgotten this device. */
@@ -52,25 +92,89 @@ export const useStudent = defineStore('student', () => {
     localStorage.setItem('sc_seen', JSON.stringify([...seen].slice(-50)))
     navigator.vibrate?.([200, 100, 200])
     // Same tag as the push notification, so it replaces rather than duplicates
-    showLocalNotification(a.title, a.message, `alert-${a.id}`)
+    if (!isNative) showLocalNotification(a.title, a.message, `alert-${a.id}`)
+  }
+
+  /**
+   * Someone who hasn't answered may be hurt, trapped or away from their phone.
+   * Until they answer: send their location every 30 s and remind them every 45 s.
+   * (On Android the native service does this even when the app is closed.)
+   */
+  /** Sends my current location to campus security. Returns false if the phone wouldn't give one. */
+  let lastPos: { lat: number; lng: number; accuracy: number; at: number } | null = null
+
+  async function shareLocation(): Promise<boolean> {
+    const pos = await getPosition()
+    if (pos) lastPos = { ...pos, at: Date.now() }
+    if (!pos) {
+      location.value = await locationPermission()
+      return false
+    }
+    location.value = 'granted'
+    await api('/api/me', { method: 'POST', body: { deviceId, ...pos } })
+    lastLocationAt.value = Date.now()
+    return true
+  }
+
+  async function locationPermission(): Promise<'granted' | 'prompt' | 'denied'> {
+    try {
+      return (await navigator.permissions.query({ name: 'geolocation' })).state
+    } catch {
+      return 'prompt'
+    }
+  }
+
+  let lastCalmPing = 0
+  const lastPing: Record<number, number> = {}
+  const lastRemind: Record<number, number> = {}
+  async function watchNonResponse(a: Alert) {
+    if (isNative || myCheckin.value) {
+      sharingLocation.value = false
+      return
+    }
+    const now = Date.now()
+    lastRemind[a.id] ??= now // the alert notification itself counts as the first one
+    if (now - lastRemind[a.id] >= REMIND_MS) {
+      lastRemind[a.id] = now
+      navigator.vibrate?.([300, 120, 300])
+      showLocalNotification(
+        `Are you safe? ${a.title}`,
+        'You haven’t checked in yet. Tap to tell security you’re okay.',
+        `alert-${a.id}`
+      )
+    }
+    if (now - (lastPing[a.id] ?? 0) >= PING_MS) {
+      lastPing[a.id] = now
+      lastCalmPing = now
+      sharingLocation.value = await shareLocation()
+    }
   }
 
   async function refresh() {
+    if (!user.value || !profile.value) return
     try {
       if (outbox.size()) {
         await withRegistration(flushOutbox)
         queued.value = outbox.size()
       }
-      alerts.value = await api<Alert[]>('/api/alerts?active=1')
+      const me = await withRegistration(() =>
+        api<{ alert: Alert | null; checkin: Checkin | null }>(`/api/me?deviceId=${encodeURIComponent(deviceId)}`)
+      )
       online.value = true
       lastSync.value = Date.now()
-      const a = current.value
-      if (a) {
-        notifyIfNew(a)
-        const c = await api<Checkin | null>(`/api/checkins?deviceId=${encodeURIComponent(deviceId)}&alertId=${a.id}`)
-        if (c) mine.value[a.id] = c
+      alerts.value = me.alert ? [me.alert] : []
+      if (me.alert) {
+        if (me.checkin) mine.value[me.alert.id] = me.checkin
+        notifyIfNew(me.alert)
+        await watchNonResponse(me.alert)
+      }
+      // The Android service shares location itself; the web app does it while open
+      if (!isNative && location.value !== 'denied' && Date.now() - lastCalmPing >= CALM_PING_MS) {
+        lastCalmPing = Date.now()
+        await shareLocation()
       }
     } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return signOut()
       if (!(e instanceof ApiError)) online.value = false
     }
   }
@@ -81,6 +185,7 @@ export const useStudent = defineStore('student', () => {
     const pos = await getPosition()
     const payload = { deviceId, alertId: a.id, status, ...extra, ...pos }
     const r = await withRegistration(() => sendOrQueue<Checkin>('/api/checkins', payload))
+    sharingLocation.value = false
     if (r.sent) {
       mine.value[a.id] = r.data
     } else {
@@ -102,14 +207,23 @@ export const useStudent = defineStore('student', () => {
     }
   }
 
+  /**
+   * SOS must feel instant: send straight away with the location we already have
+   * (shared every minute), and only wait briefly for GPS if we have nothing recent.
+   */
   async function sos() {
-    const pos = await getPosition()
+    navigator.vibrate?.(400)
+    lastSos.value = { at: Date.now(), queued: false }
+    const recent = lastPos && Date.now() - lastPos.at < 3 * 60_000 ? lastPos : null
+    const pos = recent ?? (await getPosition(2500))
+    const loc = pos ? { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy } : {}
     const r = await withRegistration(() =>
-      sendOrQueue('/api/checkins', { deviceId, alertId: null, status: 'sos', note: 'SOS button', ...pos })
+      sendOrQueue('/api/checkins', { deviceId, alertId: null, status: 'sos', note: 'SOS button', ...loc })
     )
     queued.value = outbox.size()
     lastSos.value = { at: Date.now(), queued: !r.sent }
-    navigator.vibrate?.(400)
+    // Then refine with a fresh GPS fix in the background
+    if (recent) shareLocation().catch(() => {})
   }
 
   async function turnOnAlerts() {
@@ -120,16 +234,20 @@ export const useStudent = defineStore('student', () => {
   function start() {
     if (timer) return
     refresh()
+    startProtection()
     timer = window.setInterval(refresh, POLL_MS)
     window.addEventListener('online', refresh)
     window.addEventListener('offline', () => (online.value = false))
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) refresh()
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) return
+      refresh()
+      if (isNative && profile.value) protection.value = await Safety.status().catch(() => null)
     })
   }
 
   return {
     deviceId,
+    user,
     profile,
     alerts,
     current,
@@ -138,8 +256,16 @@ export const useStudent = defineStore('student', () => {
     queued,
     lastSync,
     push,
+    protection,
     lastSos,
+    sharingLocation,
+    location,
+    lastLocationAt,
+    shareLocation,
+    signIn,
+    signOut,
     register,
+    startProtection,
     refresh,
     checkIn,
     sos,

@@ -47,6 +47,24 @@ const SCHEMA = [
      device_id TEXT NOT NULL,
      sub JSONB NOT NULL,
      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+   )`,
+  // v2: Thapar sign-in, auto-location of non-responders, reminder cadence
+  `ALTER TABLE devices
+     ADD COLUMN IF NOT EXISTS email TEXT,
+     ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'student',
+     ADD COLUMN IF NOT EXISTS loc_lat DOUBLE PRECISION,
+     ADD COLUMN IF NOT EXISTS loc_lng DOUBLE PRECISION,
+     ADD COLUMN IF NOT EXISTS loc_acc DOUBLE PRECISION,
+     ADD COLUMN IF NOT EXISTS loc_at TIMESTAMPTZ`,
+  `ALTER TABLE alerts ADD COLUMN IF NOT EXISTS nudged_at TIMESTAMPTZ`,
+  `CREATE TABLE IF NOT EXISTS otps (
+     email TEXT PRIMARY KEY,
+     code_hash TEXT NOT NULL,
+     attempts INTEGER NOT NULL DEFAULT 0,
+     sent_count INTEGER NOT NULL DEFAULT 1,
+     window_start TIMESTAMPTZ NOT NULL DEFAULT now(),
+     expires_at TIMESTAMPTZ NOT NULL,
+     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
    )`
 ]
 

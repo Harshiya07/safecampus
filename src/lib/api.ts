@@ -1,4 +1,6 @@
-/** Thin fetch wrapper. VITE_API_BASE lets a native wrapper point at the deployed API. */
+/** Thin fetch wrapper. VITE_API_BASE lets the Android app point at the deployed API. */
+import { session } from './session'
+
 const BASE = import.meta.env.VITE_API_BASE ?? ''
 
 export class ApiError extends Error {
@@ -23,6 +25,8 @@ export async function api<T>(
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (opts.admin) headers['x-admin-key'] = adminKey.get()
+  const token = session.get()?.token
+  if (token && !opts.admin) headers.Authorization = `Bearer ${token}`
 
   // A network failure throws a TypeError from fetch — callers treat that as "offline"
   const res = await fetch(BASE + path, {

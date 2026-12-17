@@ -1,5 +1,6 @@
 import { route, requireAdmin, body, str, num, int, HttpError } from './_lib/http.js'
 import { sql } from './_lib/db.js'
+import { ownDevice, requireUser } from './_lib/auth.js'
 
 type CheckinBody = {
   deviceId: string
@@ -17,13 +18,11 @@ const PUBLIC_COLS = `id, alert_id, device_id, status, note, lat, lng, accuracy, 
 
 export default route({
   POST: async (req) => {
+    const user = requireUser(req)
     const b = body<CheckinBody>(req)
-    const deviceId = str(b.deviceId, 'deviceId', 64)
     const status = b.status
     if (!['safe', 'help', 'sos'].includes(status as string)) throw new HttpError(400, 'Invalid status')
-
-    const [device] = await sql(`UPDATE devices SET last_seen = now() WHERE id = $1 RETURNING id`, [deviceId])
-    if (!device) throw new HttpError(404, 'Device not registered')
+    const { id: deviceId } = await ownDevice(user, str(b.deviceId, 'deviceId', 64))
 
     const note = typeof b.note === 'string' ? b.note.trim().slice(0, 300) || null : null
     let photo: string | null = null
@@ -64,22 +63,12 @@ export default route({
     return row
   },
 
+  /** Admin: fetch the photo attached to a check-in. (Students read their own check-in via /api/me.) */
   GET: async (req) => {
-    // Admin: fetch one photo
-    if (req.query.photo) {
-      requireAdmin(req)
-      const [row] = await sql(`SELECT photo FROM checkins WHERE id = $1`, [int(req.query.id)])
-      if (!row?.photo) throw new HttpError(404, 'No photo')
-      return row
-    }
-    // Student: my latest check-in for an alert
-    const deviceId = str(req.query.deviceId, 'deviceId', 64)
-    const alertId = int(req.query.alertId)
-    const [row] = await sql(`SELECT ${PUBLIC_COLS} FROM checkins WHERE device_id = $1 AND alert_id = $2`, [
-      deviceId,
-      alertId
-    ])
-    return row ?? null
+    requireAdmin(req)
+    const [row] = await sql(`SELECT photo FROM checkins WHERE id = $1`, [int(req.query.id)])
+    if (!row?.photo) throw new HttpError(404, 'No photo')
+    return row
   },
 
   /** Admin marks a help request / SOS as handled. */

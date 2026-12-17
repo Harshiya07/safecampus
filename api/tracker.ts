@@ -1,5 +1,9 @@
 import { route, requireAdmin, int } from './_lib/http.js'
 import { sql } from './_lib/db.js'
+import { remindNonResponders } from './_lib/push.js'
+
+/** Seconds between "Are you safe?" reminders to students who haven't answered. */
+const REMIND_EVERY = 45
 
 /** Everything the control room needs in one round trip. Summaries are computed on the client. */
 export default route({
@@ -10,8 +14,35 @@ export default route({
       ? await sql(`SELECT * FROM alerts WHERE id = $1`, [id])
       : await sql(`SELECT * FROM alerts WHERE status = 'active' ORDER BY created_at DESC LIMIT 1`)
 
+    // While the control room is watching a live alert, remind non-responders every 45 s.
+    // The conditional UPDATE makes this fire once per interval even with several dashboards open.
+    if (alert?.status === 'active') {
+      const [due] = await sql(
+        `UPDATE alerts SET nudged_at = now()
+         WHERE id = $1 AND status = 'active'
+           AND created_at < now() - make_interval(secs => $2)
+           AND (nudged_at IS NULL OR nudged_at < now() - make_interval(secs => $2))
+         RETURNING id`,
+        [alert.id, REMIND_EVERY - 3]
+      )
+      if (due) {
+        alert.nudged_at = new Date().toISOString()
+        await remindNonResponders(alert as { id: number; title: string; severity: string; zone: string })
+      }
+    }
+
+    // Last known location, if the phone reported in the last 30 minutes
+    const since = new Date(Date.now() - 30 * 60_000).toISOString()
     const [devices, checkins, sos] = await Promise.all([
-      sql(`SELECT id, name, roll, building, demo, last_seen FROM devices ORDER BY name`),
+      sql(
+        `SELECT id, name, roll, building, demo, last_seen, email, role,
+           CASE WHEN loc_at >= $1 THEN loc_lat END AS loc_lat,
+           CASE WHEN loc_at >= $1 THEN loc_lng END AS loc_lng,
+           CASE WHEN loc_at >= $1 THEN loc_acc END AS loc_acc,
+           CASE WHEN loc_at >= $1 THEN loc_at END AS loc_at
+         FROM devices ORDER BY name`,
+        [since]
+      ),
       alert
         ? sql(
             `SELECT id, device_id, status, note, lat, lng, accuracy, handled,

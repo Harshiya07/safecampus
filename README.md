@@ -6,17 +6,31 @@
 ![Pinia](https://img.shields.io/badge/state-Pinia-f7d336)
 ![PWA](https://img.shields.io/badge/PWA-installable-5a0fc8)
 ![Vercel](https://img.shields.io/badge/deployed_on-Vercel-000?logo=vercel)
+[![Android APK](https://github.com/Harshiya07/safecampus/actions/workflows/android.yml/badge.svg)](https://github.com/Harshiya07/safecampus/releases/tag/apk-latest)
 
 **Campus emergency alerts with a one-tap safety check-in, and a live roll call for the security desk.**
 
 When something happens on campus (a fire, a lockdown, flooding, a drill), security sends an alert. Every student's phone gets a push notification. Each student taps **I'm safe** or **I need help**, and the control room watches the numbers fill in on a live map.
 
-|                  |                                                                               |
-| ---------------- | ----------------------------------------------------------------------------- |
-| **Live app**     | https://safecampus-omega.vercel.app                                           |
-| **Control room** | https://safecampus-omega.vercel.app/#/admin (demo passcode `safecampus-demo`) |
+|                  |                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Live app**     | https://safecampus-omega.vercel.app                                                                             |
+| **Control room** | https://safecampus-omega.vercel.app/#/admin (demo passcode `safecampus-demo`)                                   |
+| **Android app**  | [Download the latest APK](https://github.com/Harshiya07/safecampus/releases/download/apk-latest/safecampus.apk) |
 
 > Built after reading about Veoci, whose platform runs emergency operations, business continuity and incident response for 400+ organizations, including 150+ airports. SafeCampus is a small, focused take on one of those workflows: **mass notification + accountability**.
+
+## New in v2
+
+- **Thapar-only sign-in.** Students and faculty sign in with their `@thapar.edu` email and a 6-digit code sent through [Brevo](https://www.brevo.com/). Codes are stored only as an HMAC, expire in 10 minutes, allow 5 attempts and are rate-limited (one per 30 s, five per hour). The session is an HMAC-signed token, and every student endpoint checks that the device belongs to the signed-in user.
+- **Location is always with security.** While signed in, the phone shares its location with the control room (every minute in the web app, every 5 minutes from the Android background service, every 30 s during an alert you haven't answered). A banner at the top of the student app says so at all times.
+- **No answer? Security still finds you.** During a live alert, people who haven't answered appear as **amber pins** on the control-room map with how long ago they were located, and get an **"Are you safe?" reminder every 45 seconds** until they answer.
+- **Native Android app** (Capacitor, same Vue code) with a background safety service:
+  - a full-screen **red emergency screen over the lock screen**, with alarm sound and vibration, for critical and warning alerts
+  - **I'm safe / I need help** buttons on the lock screen and in the notification, so you can answer without unlocking
+  - reminders, location sharing and "All clear" even when the app is closed
+- **Instant SOS confirmation.** It uses the location already shared instead of waiting for a fresh GPS fix.
+- **Glass dropdowns and lists everywhere**, replacing the browser's default select menu.
 
 ## Screenshots
 
@@ -151,7 +165,30 @@ To test on your phone, open the dev server's network URL. Geolocation and push n
    - `ADMIN_PASSCODE`: your control-room passcode
    - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`: from `npm run vapid`
    - `VAPID_SUBJECT`: `mailto:you@example.com`
+   - `SESSION_SECRET`: a long random string (`openssl rand -base64 48`)
+   - `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`: from Brevo → SMTP & API → API keys; the sender address must be verified in Brevo → Senders
 4. `npx vercel --prod`
+
+## Android app
+
+The `android/` folder is a Capacitor project that wraps the same Vue build. The native code lives in `android/app/src/main/java/com/harshiya/safecampus/`:
+
+| File                  | What it does                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `SafetyPlugin.java`   | JS ↔ native bridge (`Safety.start/stop/status` in `src/lib/native.ts`); asks for the notification and location permissions |
+| `SafetyService.java`  | Foreground service: polls `/api/me`, raises the alarm, reminds every 45 s, shares location, posts "All clear"              |
+| `AlarmActivity.java`  | The red full-screen emergency screen, shown over the lock screen with alarm sound and vibration                            |
+| `ActionReceiver.java` | "I'm safe" / "I need help" buttons on the notification                                                                     |
+
+Build it yourself (needs JDK 21 and the Android SDK):
+
+```bash
+VITE_API_BASE=https://safecampus-omega.vercel.app npx vite build
+npx cap sync android
+cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+CI (`.github/workflows/android.yml`) does the same on every push and publishes the result as the **Latest APK** release. The APK is signed with a demo key committed to the repo, so each new build installs over the previous one. A Play Store release would use a private key.
 
 Without `DATABASE_URL` the API falls back to an in-memory database: fine for a quick look, but data resets whenever the function cold-starts.
 
@@ -180,6 +217,7 @@ dev/            Vite plugin that runs /api functions during `npm run dev`
 ## Limitations / next steps
 
 - Admin auth is a single shared passcode. A real deployment would use per-user accounts and roles.
-- Student identity is self-declared; production would use campus SSO.
+- Sign-in proves the user owns a `@thapar.edu` inbox; production would use the university's SSO.
+- The Android service polls every 15–30 s instead of using Firebase Cloud Messaging. That avoids a Firebase project, but Android's Doze mode can delay polling on a phone left idle for a long time. FCM high-priority messages would be the production fix.
 - Building coordinates are approximate (`shared/campus.ts`).
-- Possible next steps: a Capacitor wrapper for a store-installable Android app, SMS fallback for students without data, drill analytics (time to 90% accounted for).
+- Possible next steps: FCM push for the Android app, SMS fallback for students without data, drill analytics (time to 90% accounted for).

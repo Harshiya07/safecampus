@@ -17,12 +17,16 @@ export function getDeviceId(): string {
 export const profileStore = {
   get(): Profile | null {
     try {
-      return JSON.parse(localStorage.getItem('sc_profile') ?? 'null')
+      const p = JSON.parse(localStorage.getItem('sc_profile') ?? 'null')
+      return p ? { role: 'student', ...p } : null
     } catch {
       return null
     }
   },
   set(p: Profile) {
     localStorage.setItem('sc_profile', JSON.stringify(p))
+  },
+  clear() {
+    localStorage.removeItem('sc_profile')
   }
 }

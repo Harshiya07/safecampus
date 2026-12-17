@@ -61,7 +61,29 @@ const queue = computed(() => {
   return [...sos, ...help].sort((a, b) => Number(a.handled) - Number(b.handled) || +new Date(b.at) - +new Date(a.at))
 })
 
+/** People who haven't answered but whose phone sent its location automatically */
+const located = computed(() => (s.value?.people ?? []).filter((p) => p.state === 'pending' && p.loc_lat != null))
+
+/** No alert live: everyone's last known location */
+const everyone = computed(() =>
+  live.value ? [] : (admin.data?.devices ?? []).filter((d) => d.loc_lat != null && d.loc_lng != null)
+)
+
 const points = computed<MapPoint[]>(() => [
+  ...everyone.value.map((d) => ({
+    id: `d${d.id}`,
+    lat: d.loc_lat!,
+    lng: d.loc_lng!,
+    tone: 'person' as const,
+    label: `${d.name} · ${d.building} · seen ${timeAgo(d.loc_at!, now.value)}`
+  })),
+  ...located.value.map((p) => ({
+    id: `d${p.id}`,
+    lat: p.loc_lat!,
+    lng: p.loc_lng!,
+    tone: 'pending' as const,
+    label: `${p.name} · no reply · auto-located`
+  })),
   ...(s.value?.people ?? [])
     .filter((p) => p.checkin?.lat != null)
     .map((p) => ({
@@ -140,6 +162,11 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
             live ? alert.severity : 'resolved'
           }}</span>
           <span class="mono muted small">{{ alert.zone }} · sent {{ clock(alert.created_at) }}</span>
+          <span v-if="live && s?.pending" class="mono muted small"
+            >· reminding {{ s.pending }} every 45 s{{
+              alert.nudged_at ? ` (last ${timeAgo(alert.nudged_at, now)})` : ''
+            }}</span
+          >
         </div>
         <h1>{{ alert.title }}</h1>
         <p class="muted">{{ alert.message }}</p>
@@ -168,7 +195,12 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
     <section v-if="s && alert" class="stats">
       <StatTile label="Safe" :value="s.safe" tone="safe" />
       <StatTile label="Need help" :value="s.help" tone="help" />
-      <StatTile label="No response" :value="s.pending" tone="warn" />
+      <StatTile
+        label="No response"
+        :value="s.pending"
+        tone="warn"
+        :hint="located.length ? `${located.length} auto-located on map` : undefined"
+      />
       <StatTile
         label="Accounted for"
         :value="`${s.responseRate}%`"
@@ -289,7 +321,17 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
           <span class="nm">{{ p.name }}</span>
           <span class="mono muted small">{{ p.roll }}</span>
           <span class="muted small">{{ p.building }}</span>
-          <span class="mono muted small right">{{ p.checkin ? timeAgo(p.checkin.updated_at, now) : '—' }}</span>
+          <span class="mono muted small right">
+            <button
+              v-if="p.state === 'pending' && p.loc_lat != null"
+              class="locate"
+              :title="`Auto-located ${timeAgo(p.loc_at!, now)} · ±${Math.round(p.loc_acc ?? 0)} m`"
+              @click="focus = `d${p.id}`"
+            >
+              <Icon name="pin" size="12" /> {{ timeAgo(p.loc_at!, now) }}
+            </button>
+            <template v-else>{{ p.checkin ? timeAgo(p.checkin.updated_at, now) : '—' }}</template>
+          </span>
         </li>
       </ul>
     </section>
@@ -417,7 +459,7 @@ section > h2 {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 .item {
   padding: 12px;
@@ -433,25 +475,6 @@ section > h2 {
 .note {
   font-size: 14px;
   color: #e3d6d4;
-}
-.tbl {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 10px;
-  font-size: 14px;
-}
-.tbl th {
-  text-align: left;
-  font: 600 11px var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line);
-}
-.tbl td {
-  padding: 10px 6px;
-  border-bottom: 1px solid var(--line);
 }
 .tbl .w {
   width: 32%;
@@ -486,11 +509,31 @@ section > h2 {
 }
 .roster li {
   display: grid;
-  grid-template-columns: 12px 1.4fr 1fr 1fr auto;
+  grid-template-columns: 12px minmax(0, 1.5fr) 104px minmax(0, 1fr) 96px;
   gap: 12px;
   align-items: center;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--line);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: background 0.15s ease;
+}
+.roster li:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+}
+.roster .nm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.locate {
+  border: 0;
+  background: none;
+  color: var(--warn);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
 }
 .right {
   text-align: right;

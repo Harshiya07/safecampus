@@ -64,24 +64,7 @@ h1 {
   overflow-x: auto;
 }
 .tbl {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
   min-width: 760px;
-}
-.tbl th {
-  text-align: left;
-  font: 600 11px var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  padding: 8px 6px;
-  border-bottom: 1px solid var(--line);
-}
-.tbl td {
-  padding: 12px 6px;
-  border-bottom: 1px solid var(--line);
-  vertical-align: middle;
 }
 .help {
   color: var(--help);

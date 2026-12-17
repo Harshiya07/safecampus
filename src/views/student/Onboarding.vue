@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import GlassSelect from '@/components/GlassSelect.vue'
 import { reactive, ref } from 'vue'
 import { useStudent } from '@/stores/student'
 import { useToast } from '@/stores/toast'
 import { BUILDINGS } from '../../../shared/campus'
+import type { Role } from '@/types'
 
 const emit = defineEmits<{ done: [] }>()
 const student = useStudent()
 const toast = useToast()
 const form = reactive({
-  name: student.profile?.name ?? '',
+  name: student.profile?.name ?? student.user?.name ?? '',
+  role: student.profile?.role ?? ('student' as Role),
   roll: student.profile?.roll ?? '',
   building: student.profile?.building ?? ''
 })
@@ -18,6 +21,8 @@ async function submit() {
   busy.value = true
   try {
     await student.register({ ...form })
+    // Triggers the browser / Android "Allow location?" prompt
+    await student.shareLocation().catch(() => false)
     toast.ok('You’re registered. Alerts for your area will appear here.')
     emit('done')
   } catch (e) {
@@ -31,11 +36,11 @@ async function submit() {
 <template>
   <section class="onboard stack">
     <div class="intro stack">
-      <span class="eyebrow">Step 1 of 1 · 20 seconds</span>
-      <h1>When something happens on campus, you tap once and we know you’re okay.</h1>
+      <span class="eyebrow">Almost done · {{ student.user?.email }}</span>
+      <h1>Tell security where to look for you.</h1>
       <p class="muted">
-        Security uses this to see who is safe and who needs help during fires, lockdowns, floods and drills. Your
-        location is only sent when you check in.
+        While you’re signed in, SafeCampus shares your phone’s location with campus security so they can reach you in an
+        emergency — even if you can’t answer. Your browser will ask for location permission next.
       </p>
     </div>
     <form class="mirror pad stack" @submit.prevent="submit">
@@ -50,25 +55,46 @@ async function submit() {
           placeholder="e.g. Harshiya Joshi"
         />
       </label>
+      <div class="field">
+        <span>I am</span>
+        <div class="seg" role="radiogroup" aria-label="Role">
+          <button
+            v-for="r in ['student', 'faculty'] as const"
+            :key="r"
+            type="button"
+            role="radio"
+            :aria-checked="form.role === r"
+            :class="{ on: form.role === r }"
+            @click="form.role = r"
+          >
+            {{ r === 'student' ? 'Student' : 'Faculty / staff' }}
+          </button>
+        </div>
+      </div>
       <label class="field"
-        ><span>Roll number</span>
+        ><span>{{ form.role === 'student' ? 'Roll number' : 'Employee ID (optional)' }}</span>
         <input
           v-model.trim="form.roll"
           class="input mono"
-          required
+          :required="form.role === 'student'"
           inputmode="numeric"
           maxlength="20"
-          placeholder="1023xxxxx"
+          :placeholder="form.role === 'student' ? '1023xxxxx' : 'e.g. 4521'"
         />
       </label>
-      <label class="field"
-        ><span>Where you usually are</span>
-        <select v-model="form.building" class="input" required>
-          <option value="" disabled>Choose hostel / block</option>
-          <option v-for="b in BUILDINGS" :key="b.name" :value="b.name">{{ b.name }}</option>
-        </select>
-      </label>
-      <button class="btn btn--chrome btn--block" :disabled="busy">{{ busy ? 'Registering…' : 'Continue' }}</button>
+      <div class="field">
+        <span>Where you usually are</span>
+        <GlassSelect
+          v-model="form.building"
+          :options="BUILDINGS.map((b) => b.name)"
+          placeholder="Choose hostel / block"
+          label="Where you usually are"
+          required
+        />
+      </div>
+      <button class="btn btn--chrome btn--block" :disabled="busy">
+        {{ busy ? 'Registering…' : 'Continue & allow location' }}
+      </button>
     </form>
   </section>
 </template>
@@ -81,5 +107,28 @@ async function submit() {
 h1 {
   font-size: clamp(28px, 7.5vw, 40px);
   font-weight: 800;
+}
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
+}
+.seg button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px;
+  background: none;
+  color: var(--muted);
+  font: 600 14px var(--body);
+  cursor: pointer;
+}
+.seg button.on {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 </style>
