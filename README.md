@@ -104,7 +104,7 @@ No UI kit: every component (SOS button, stat tiles, alert ticket, map, sheets) i
 
 A flat, printed-matter look (`src/styles/base.css`): cream paper sheets with ink rules on a sand page, big condensed uppercase headlines, mono labels written like form fields (`STATUS / ALL CLEAR`), outlined pill tags and solid blocks of colour. No soft shadows: buttons are pills that fill with ink on hover.
 
-Colour always means something: sage = safe, red = needs help / SOS, orange = handled by security but not yet confirmed safe, mustard = no reply, blue = info. Two editions, switched with the sun/moon button and remembered per device: **day** (cream) and **night** (navy). All colours are theme tokens, so components never hard-code either theme. During a critical alert the whole page turns red with moving hazard stripes. The **SOS button keeps its dark glass card**, so the one control that must never be missed looks different from everything else. Type: Archivo (headlines and UI), DM Serif Display (accent), IBM Plex Mono (labels and data). Respects `prefers-reduced-motion`.
+Colour always means something: sage = safe, red = needs help / SOS, orange = handled by security but not yet confirmed safe, mustard = no reply, blue = info. Two editions, switched with the sun/moon button and remembered per device: **day** (cream) and **night** (navy). All colours are theme tokens, so components never hard-code either theme. During a critical alert the page gets moving pastel-red hazard stripes. The **SOS button keeps its dark glass card**, so the one control that must never be missed looks different from everything else. Type: Archivo (headlines and UI), DM Serif Display (accent), IBM Plex Mono (labels and data). Respects `prefers-reduced-motion`.
 
 ## Architecture
 

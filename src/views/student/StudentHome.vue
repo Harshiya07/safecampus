@@ -301,7 +301,6 @@ async function fireSos(note?: string) {
 
       <footer class="foot mono">
         <span :class="{ warn: !s.online }"><Icon v-if="!s.online" name="offline" size="12" /> {{ syncLabel }}</span>
-        <RouterLink to="/admin">Control room →</RouterLink>
       </footer>
     </main>
 
@@ -348,17 +347,6 @@ async function fireSos(note?: string) {
   border: 1.5px solid var(--ink);
   font-size: 24px;
   line-height: 1;
-}
-/* during a critical alert the page is red: loose text turns cream */
-.alarm > .top,
-.alarm .hello,
-.alarm .foot {
-  --text: #fff6ec;
-  --muted: rgba(255, 246, 236, 0.78);
-  --rule: #fff6ec;
-  --ink: #fff6ec;
-  --paper: #121014;
-  color: var(--text);
 }
 .hello p {
   font-size: 15px;
@@ -492,10 +480,6 @@ h3 {
 }
 .foot .warn {
   color: var(--warn);
-}
-.foot a {
-  color: var(--text);
-  text-decoration: none;
 }
 @media (max-width: 380px) {
   .sos-zone {

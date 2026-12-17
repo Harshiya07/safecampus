@@ -10,7 +10,7 @@
      sage = safe · red = help / SOS · orange = handled ·
      mustard = no reply · blue = info · ink = primary action
    Two editions: day (cream) and night (navy), same tokens.
-   During a critical alert the page behind the sheets turns red.
+   During a critical alert the page gets pastel red hazard stripes.
    ─────────────────────────────────────────────────────────── */
 :root {
   --page: #d9d0bd; /* the table the sheets sit on */
@@ -61,6 +61,7 @@
 
   --map-filter: sepia(0.35) saturate(0.55) contrast(0.95) brightness(1.02);
   --scroll: #b9ae98;
+  --alarm-stripe: rgba(232, 128, 112, 0.28); /* pastel red */
 
   --r: 3px;
   --r-sm: 2px;
@@ -98,6 +99,7 @@
 
   --map-filter: invert(1) hue-rotate(195deg) brightness(0.82) contrast(0.9) saturate(0.3);
   --scroll: #3a434e;
+  --alarm-stripe: rgba(255, 138, 120, 0.1);
 
   color-scheme: dark;
 }
@@ -187,17 +189,11 @@ textarea {
   mix-blend-mode: screen;
   opacity: 0.05;
 }
-.backdrop.alarm {
-  background: #d23d2e;
-}
-:root[data-theme='dark'] .backdrop.alarm {
-  background: #5a1611;
-}
 .backdrop.alarm::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(-45deg, transparent 0 22px, rgba(0, 0, 0, 0.06) 22px 44px);
+  background: repeating-linear-gradient(-45deg, transparent 0 22px, var(--alarm-stripe) 22px 44px);
   animation: hazard 1.6s linear infinite;
 }
 @keyframes hazard {
