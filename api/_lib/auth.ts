@@ -1,6 +1,6 @@
 /**
  * Sign-in is restricted to Thapar email addresses (students and faculty).
- * A 6-digit code is emailed through Brevo; once verified we issue our own
+ * A 6-digit code is emailed (Gmail SMTP or Brevo); once verified we issue our own
  * HMAC-signed session token that the app sends as `Authorization: Bearer …`.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
@@ -80,8 +80,45 @@ export function codesMatch(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-/** Sends the login code through Brevo's transactional email API. */
+function codeEmail(code: string) {
+  return {
+    subject: `${code} is your SafeCampus code`,
+    text: `Your SafeCampus sign-in code is ${code}. It expires in 10 minutes. If you didn't ask for it, ignore this email.`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:28px;background:#0b0f14;color:#e8eef5;border-radius:16px">
+        <p style="font:600 12px monospace;letter-spacing:.14em;color:#8a97a6;margin:0 0 18px">SAFECAMPUS · THAPAR</p>
+        <p style="margin:0 0 8px">Your sign-in code</p>
+        <p style="font:700 38px monospace;letter-spacing:.3em;margin:0 0 18px;color:#3ddc97">${code}</p>
+        <p style="color:#8a97a6;font-size:13px;margin:0">Expires in 10 minutes. If you didn't ask for this, you can ignore it.</p></div>`
+  }
+}
+
+/**
+ * Sends the login code. Preferred: Google's SMTP server with an app password
+ * (SMTP_USER / SMTP_PASS) — mail then really comes from a Google account, so
+ * Thapar's Google-hosted inboxes accept it. Fallback: Brevo's transactional API.
+ */
 export async function sendCodeEmail(email: string, code: string) {
+  const msg = codeEmail(code)
+  const name = process.env.SMTP_FROM_NAME || process.env.BREVO_SENDER_NAME || 'SafeCampus'
+  const smtpUser = process.env.SMTP_USER
+  const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, '')
+  if (smtpUser && smtpPass) {
+    const { createTransport } = await import('nodemailer')
+    const transport = createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: true,
+      auth: { user: smtpUser, pass: smtpPass }
+    })
+    try {
+      await transport.sendMail({ from: { name, address: smtpUser }, to: email, ...msg })
+    } catch (e) {
+      console.error('SMTP send failed', e instanceof Error ? e.message : e)
+      throw new HttpError(502, 'Could not send the email. Please try again in a minute.')
+    }
+    return { dev: false }
+  }
+
   const key = process.env.BREVO_API_KEY
   const sender = process.env.BREVO_SENDER_EMAIL
   if (!key || !sender) {
@@ -93,15 +130,11 @@ export async function sendCodeEmail(email: string, code: string) {
     method: 'POST',
     headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
-      sender: { name: process.env.BREVO_SENDER_NAME || 'SafeCampus', email: sender },
+      sender: { name, email: sender },
       to: [{ email }],
-      subject: `${code} is your SafeCampus code`,
-      textContent: `Your SafeCampus sign-in code is ${code}. It expires in 10 minutes. If you didn't ask for it, ignore this email.`,
-      htmlContent: `<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:28px;background:#0b0f14;color:#e8eef5;border-radius:16px">
-        <p style="font:600 12px monospace;letter-spacing:.14em;color:#8a97a6;margin:0 0 18px">SAFECAMPUS · THAPAR</p>
-        <p style="margin:0 0 8px">Your sign-in code</p>
-        <p style="font:700 38px monospace;letter-spacing:.3em;margin:0 0 18px;color:#3ddc97">${code}</p>
-        <p style="color:#8a97a6;font-size:13px;margin:0">Expires in 10 minutes. If you didn't ask for this, you can ignore it.</p></div>`
+      subject: msg.subject,
+      textContent: msg.text,
+      htmlContent: msg.html
     })
   })
   if (!res.ok) {

@@ -22,7 +22,7 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 ## New in v2
 
-- **Thapar-only sign-in.** Students and faculty sign in with their `@thapar.edu` email and a 6-digit code sent through [Brevo](https://www.brevo.com/). Codes are stored only as an HMAC, expire in 10 minutes, allow 5 attempts and are rate-limited (one per 30 s, five per hour). The session is an HMAC-signed token, and every student endpoint checks that the device belongs to the signed-in user.
+- **Thapar-only sign-in.** Students and faculty sign in with their `@thapar.edu` email and a 6-digit code sent through Gmail SMTP (or [Brevo](https://www.brevo.com/)). Codes are stored only as an HMAC, expire in 10 minutes, allow 5 attempts and are rate-limited (one per 30 s, five per hour). The session is an HMAC-signed token, and every student endpoint checks that the device belongs to the signed-in user.
 - **Location is always with security.** While signed in, the phone shares its location with the control room (every minute in the web app, every 5 minutes from the Android background service, every 30 s during an alert you haven't answered). A banner at the top of the student app says so at all times.
 - **No answer? Security still finds you.** During a live alert, people who haven't answered appear as **amber pins** on the control-room map with how long ago they were located, and get an **"Are you safe?" reminder every 45 seconds** until they answer.
 - **Native Android app** (Capacitor, same Vue code) with a background safety service:
@@ -166,6 +166,7 @@ To test on your phone, open the dev server's network URL. Geolocation and push n
    - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`: from `npm run vapid`
    - `VAPID_SUBJECT`: `mailto:you@example.com`
    - `SESSION_SECRET`: a long random string (`openssl rand -base64 48`)
+   - `SMTP_USER` and `SMTP_PASS`: a Google account and an [app password](https://myaccount.google.com/apppasswords). Recommended, because Thapar's Google-hosted inboxes accept mail sent through Google's own servers. Or, as a fallback:
    - `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`: from Brevo → SMTP & API → API keys; the sender address must be verified in Brevo → Senders
 4. `npx vercel --prod`
 
