@@ -43,6 +43,7 @@ public class SafetyService extends Service {
 
     static final long REMIND_MS = 45_000;
     static final long PING_MS = 30_000;
+    static final long ANSWERED_PING_MS = 60_000;
     /** While signed in, location is shared with campus security even when calm */
     static final long CALM_PING_MS = 5 * 60_000;
 
@@ -180,7 +181,12 @@ public class SafetyService extends Service {
             }
             responded = true;
             if (wake.isHeld()) wake.release();
-            calmPing();
+            // Still on the security map during the crisis: location every minute
+            long t = System.currentTimeMillis();
+            if (t - lastPing >= ANSWERED_PING_MS) {
+                lastPing = t;
+                sendLocation();
+            }
             status("Alert live: " + title, "You’ve checked in. We’ll tell you when it’s all clear.");
             return 30_000;
         }

@@ -24,7 +24,8 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 - **Thapar-only sign-in.** Students and faculty sign in with their `@thapar.edu` email and a 6-digit code sent through Gmail SMTP (or [Brevo](https://www.brevo.com/)). Codes are stored only as an HMAC, expire in 10 minutes, allow 5 attempts and are rate-limited (one per 30 s, five per hour). The session is an HMAC-signed token, and every student endpoint checks that the device belongs to the signed-in user.
 - **Location is always with security.** While signed in, the phone shares its location with the control room (every minute in the web app, every 5 minutes from the Android background service, every 30 s during an alert you haven't answered). A banner at the top of the student app says so at all times.
-- **No answer? Security still finds you.** During a live alert, people who haven't answered appear as **amber pins** on the control-room map with how long ago they were located, and get an **"Are you safe?" reminder every 45 seconds** until they answer.
+- **Everyone on the map, coloured by condition.** The control-room map always shows every registered student at their phone's latest location: **green** safe, **red** needs help / SOS, **orange** handled, **yellow** no reply, **blue** not in the alert's zone. Phones keep sharing location every minute during an alert, even after answering. Someone whose phone gave no location is shown at their hostel / block with a dashed outline.
+- **No answer? Security still finds you.** People who haven't answered are located every 30 seconds and get an **"Are you safe?" reminder every 45 seconds** until they answer.
 - **Native Android app** (Capacitor, same Vue code) with a background safety service:
   - a full-screen **red emergency screen over the lock screen**, with alarm sound and vibration, for critical and warning alerts
   - **I'm safe / I need help** buttons on the lock screen and in the notification, so you can answer without unlocking
@@ -45,14 +46,6 @@ Two themes, switched with the sun/moon button: **day** (default) and **night**.
 
 ![Control room, dark theme](docs/screenshots/6-control-room-dark.jpg)
 
------------------------------------------- | -------------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
-| ![Sign in](docs/screenshots/0-sign-in.jpg) | ![Alert](docs/screenshots/3-alert.jpg) | ![Help sheet](docs/screenshots/4-help-sheet.jpg) | ![Help sent](docs/screenshots/5-help-sent.jpg) |
-
-![Control room: live roll call, map and help queue](docs/screenshots/6-control-room.jpg)
-
------------------------------------------------- | -------------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
-| ![Onboarding](docs/screenshots/1-onboarding.jpg) | ![Alert](docs/screenshots/3-alert.jpg) | ![Help sheet](docs/screenshots/4-help-sheet.jpg) | ![Help sent](docs/screenshots/5-help-sent.jpg) |
-
 ---
 
 ## What it does
@@ -71,16 +64,16 @@ Two themes, switched with the sun/moon button: **day** (default) and **night**.
 
 ### Control room (`/#/admin`)
 
-|                             |                                                                                                                                |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Compose**                 | Six templates (Fire, Earthquake, Lockdown, Medical, Weather, Drill), severity, target zone, and a live lock-screen preview.    |
-| **Live tracker**            | Safe / Need help / No response / % accounted for, a stopwatch since the alert went out, and a status bar. Refreshes every 4 s. |
-| **Campus map**              | Leaflet map with a pin per check-in; help and SOS pins pulse. _Locate_ flies the map to a person.                              |
-| **Help queue**              | Help requests + SOS presses, newest first, with note, photo and _Mark handled_.                                                |
-| **By building / roll call** | Per-building breakdown plus a searchable, filterable list of every student.                                                    |
-| **All clear**               | Resolves the alert and pushes an "All clear" notification.                                                                     |
-| **History**                 | Past alerts with response counts and how long each stayed open.                                                                |
-| **Demo tools**              | Adds 48 fake students (about 70% respond) so the tracker looks realistic in a demo.                                            |
+|                             |                                                                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Compose**                 | Six templates (Fire, Earthquake, Lockdown, Medical, Weather, Drill), severity, target zone, and a live lock-screen preview.      |
+| **Live tracker**            | Safe / Need help / No response / % accounted for, a stopwatch since the alert went out, and a status bar. Refreshes every 4 s.   |
+| **Campus map**              | Every student as one dot coloured by status, with a key and counts; help and SOS pins pulse. _Locate_ flies the map to a person. |
+| **Help queue**              | Help requests + SOS presses, newest first, with note, photo and _Mark handled_.                                                  |
+| **By building / roll call** | Per-building breakdown plus a searchable, filterable list of every student.                                                      |
+| **All clear**               | Resolves the alert and pushes an "All clear" notification.                                                                       |
+| **History**                 | Past alerts with response counts and how long each stayed open.                                                                  |
+| **Demo tools**              | Adds 48 fake students (about 70% respond) so the tracker looks realistic in a demo.                                              |
 
 ---
 

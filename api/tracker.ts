@@ -42,8 +42,8 @@ export default route({
     )
     await remindRescued([...new Map(rescued.map((r) => [r.device_id, r])).values()])
 
-    // Last known location, if the phone reported in the last 30 minutes
-    const since = new Date(Date.now() - 30 * 60_000).toISOString()
+    // Last known location, if the phone reported in the last 12 hours (the map shows its age)
+    const since = new Date(Date.now() - 12 * 60 * 60_000).toISOString()
     const [devices, checkins, sos] = await Promise.all([
       sql(
         `SELECT id, name, roll, building, demo, last_seen, email, role,

@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { clock, elapsed, timeAgo } from '@/lib/format'
 import { useNow } from '@/lib/useNow'
 import type { PersonStatus } from '@/lib/tracker'
+import { BUILDINGS, CAMPUS } from '../../../shared/campus'
 
 const admin = useAdmin()
 const toast = useToast()
@@ -96,12 +97,21 @@ const points = computed<MapPoint[]>(() => {
     if (lat != null && lng != null && t >= pin.at) Object.assign(pin, { lat, lng, at: t })
   }
 
+  // Everyone registered is on the map; their status (below) decides the colour
   for (const d of admin.data?.devices ?? []) {
-    if (d.loc_lat != null && !live.value) add(d.id, d.name, d.loc_lat, d.loc_lng, d.loc_at, 'person', `${d.building}`)
+    add(d.id, d.name, d.loc_lat, d.loc_lng, d.loc_at, 'person', live.value ? 'not in this alert’s zone' : d.building)
   }
   for (const p of s.value?.people ?? []) {
-    if (p.state === 'pending' && p.loc_lat != null)
-      add(p.id, p.name, p.loc_lat, p.loc_lng, p.loc_at, 'pending', 'no reply · auto-located')
+    if (p.state === 'pending')
+      add(
+        p.id,
+        p.name,
+        p.loc_lat,
+        p.loc_lng,
+        p.loc_at,
+        'pending',
+        p.loc_lat != null ? 'no reply · auto-located' : 'no reply'
+      )
     if (p.checkin)
       add(
         p.id,
@@ -127,15 +137,46 @@ const points = computed<MapPoint[]>(() => {
       x.handled ? 'SOS handled · awaiting “I’m safe”' : 'SOS'
     )
 
-  return [...byPerson]
-    .filter(([, pin]) => Number.isFinite(pin.lat))
-    .map(([id, pin]) => ({
+  const home = new Map((admin.data?.devices ?? []).map((d) => [d.id, d.building]))
+  return [...byPerson].map(([id, pin]) => {
+    if (Number.isFinite(pin.lat))
+      return {
+        id: `d${id}`,
+        lat: pin.lat,
+        lng: pin.lng,
+        tone: pin.tone,
+        label: `${pin.name} · ${[...pin.tags].join(' · ')} · located ${timeAgo(new Date(pin.at).toISOString(), now.value)}`
+      }
+    // No location from this phone: show them at their hostel / block, marked as approximate
+    const b = BUILDINGS.find((x) => x.name === home.get(id))
+    const [jx, jy] = jitter(id)
+    return {
       id: `d${id}`,
-      lat: pin.lat,
-      lng: pin.lng,
+      lat: (b?.lat ?? CAMPUS.center[0]) + jx,
+      lng: (b?.lng ?? CAMPUS.center[1]) + jy,
       tone: pin.tone,
-      label: `${pin.name} · ${[...pin.tags].join(' · ')} · located ${timeAgo(new Date(pin.at).toISOString(), now.value)}`
-    }))
+      approx: true,
+      label: `${pin.name} · ${[...pin.tags].join(' · ')} · no location, shown at ${home.get(id) ?? 'campus'}`
+    }
+  })
+})
+
+/** Stable small offset per person so approximate pins don't stack exactly */
+function jitter(id: string): [number, number] {
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0
+  const a = ((h >>> 0) % 360) * (Math.PI / 180)
+  const r = 0.00012 + ((h >>> 9) % 100) * 0.0000025
+  return [Math.sin(a) * r, Math.cos(a) * r]
+}
+
+const legend = computed(() => {
+  const c = { safe: 0, help: 0, handled: 0, pending: 0, person: 0, approx: 0 }
+  for (const p of points.value) {
+    c[p.tone === 'sos' ? 'help' : p.tone]++
+    if (p.approx) c.approx++
+  }
+  return c
 })
 
 const ORDER = { help: 0, handled: 1, pending: 2, safe: 3 } as const
@@ -269,7 +310,17 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
 
     <!-- Map + queue -->
     <section class="split">
-      <div class="mirror map-wrap"><CampusMap :points="points" :focus="focus" /></div>
+      <div class="mirror map-wrap">
+        <CampusMap :points="points" :focus="focus" />
+        <ul class="legend mono" aria-label="Map key">
+          <li><i class="k k--safe" />Safe {{ legend.safe }}</li>
+          <li><i class="k k--help" />Help / SOS {{ legend.help }}</li>
+          <li><i class="k k--handled" />Handled {{ legend.handled }}</li>
+          <li><i class="k k--pending" />No reply {{ legend.pending }}</li>
+          <li><i class="k k--person" />{{ live ? 'Outside zone' : 'Registered' }} {{ legend.person }}</li>
+          <li v-if="legend.approx"><i class="k k--approx" />No GPS · at their block {{ legend.approx }}</li>
+        </ul>
+      </div>
       <div class="mirror pad queue stack">
         <div class="spread">
           <h2>Help queue</h2>
@@ -526,6 +577,49 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
   padding: 6px;
   min-height: 420px;
   display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 6px 8px 4px;
+  list-style: none;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.k {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1.5px solid #121014;
+}
+.k--safe {
+  background: var(--p-safe);
+}
+.k--help {
+  background: var(--p-help);
+}
+.k--handled {
+  background: var(--p-handled);
+}
+.k--pending {
+  background: var(--p-warn);
+}
+.k--person {
+  background: var(--p-info);
+}
+.k--approx {
+  border-style: dashed;
+  background: transparent;
 }
 .queue {
   max-height: 520px;

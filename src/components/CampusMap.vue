@@ -11,6 +11,8 @@ export interface MapPoint {
   lng: number
   tone: 'safe' | 'help' | 'sos' | 'handled' | 'pending' | 'person'
   label: string
+  /** No GPS fix: placed at the person's hostel / block instead */
+  approx?: boolean
 }
 
 const props = defineProps<{ points: MapPoint[]; focus?: string | number | null }>()
@@ -25,11 +27,13 @@ function render() {
   for (const p of props.points) {
     const icon = L.divIcon({
       className: '',
-      html: `<span class="pin pin--${p.tone}"></span>`,
+      html: `<span class="pin pin--${p.tone}${p.approx ? ' pin--approx' : ''}"></span>`,
       iconSize: [18, 18],
       iconAnchor: [9, 9]
     })
-    L.marker([p.lat, p.lng], { icon, title: p.label, alt: p.label }).bindTooltip(p.label).addTo(layer)
+    // Urgent people sit on top of the crowd
+    const z = { sos: 500, help: 500, handled: 400, pending: 300, safe: 200, person: 100 }[p.tone]
+    L.marker([p.lat, p.lng], { icon, title: p.label, alt: p.label, zIndexOffset: z }).bindTooltip(p.label).addTo(layer)
   }
   if (!fitted && props.points.length > 1) {
     map.invalidateSize()
@@ -133,6 +137,10 @@ watch(
   width: 14px;
   height: 14px;
   margin: 2px;
+}
+:deep(.pin--approx) {
+  border-style: dashed;
+  opacity: 0.75;
 }
 :deep(.pin--help),
 :deep(.pin--sos) {
