@@ -20,7 +20,7 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 > Built after reading about Veoci, whose platform runs emergency operations, business continuity and incident response for 400+ organizations, including 150+ airports. SafeCampus is a small, focused take on one of those workflows: **mass notification + accountability**.
 
-## New in v2
+## Highlights
 
 - **Thapar-only sign-in.** Students and faculty sign in with their `@thapar.edu` email and a 6-digit code sent through Gmail SMTP (or [Brevo](https://www.brevo.com/)). Codes are stored only as an HMAC, expire in 10 minutes, allow 5 attempts and are rate-limited (one per 30 s, five per hour). The session is an HMAC-signed token, and every student endpoint checks that the device belongs to the signed-in user.
 - **Location is always with security.** While signed in, the phone shares its location with the control room (every minute in the web app, every 5 minutes from the Android background service, every 30 s during an alert you haven't answered). A banner at the top of the student app says so at all times.
