@@ -92,28 +92,53 @@ const HELP_NOTES = [
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 const jitter = () => (Math.random() - 0.5) * 0.0016
 
+/** Demo cohort size: with the presenter's own login that makes 48 on the map. */
+const DEMO_SIZE = 47
+/** How the demo cohort answers a live alert (the rest haven't replied yet). */
+const MIX = { safe: 0.6, help: 0.06, handled: 0.06 }
+
+const shuffle = <T>(a: T[]) => {
+  const b = [...a]
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[b[i], b[j]] = [b[j], b[i]]
+  }
+  return b
+}
+
 async function seedDemo(req: VercelRequest) {
   requireAdmin(req)
   const stamp = Date.now().toString(36)
   const [alert] = await sql<{ id: number }>(
     `SELECT id FROM alerts WHERE status = 'active' ORDER BY created_at DESC LIMIT 1`
   )
-  const devices = Array.from({ length: 48 }, (_, i) => {
-    const building = pick(BUILDINGS)
-    const answers = !!alert && Math.random() < 0.7
-    // About half of those who don't answer have been auto-located by their phone
-    const located = !!alert && !answers && Math.random() < 0.6
+  // Unique names, everyone placed near their hostel / block so the whole cohort shows on the map
+  const names = shuffle(FIRST.flatMap((f) => LAST.map((l) => `${f} ${l}`))).slice(0, DEMO_SIZE)
+  const plan = shuffle(
+    names.map((_, i) => {
+      const r = i / DEMO_SIZE
+      return r < MIX.safe
+        ? 'safe'
+        : r < MIX.safe + MIX.help
+          ? 'help'
+          : r < MIX.safe + MIX.help + MIX.handled
+            ? 'handled'
+            : 'none'
+    })
+  )
+  const devices = names.map((name, i) => {
+    const building = pick(BUILDINGS.filter((b) => b.name !== 'Off campus'))
     return {
       id: `demo-${stamp}-${i}`,
-      name: `${pick(FIRST)} ${pick(LAST)}`,
+      name,
       roll: `1023${String(10000 + Math.floor(Math.random() * 89999))}`,
       building: building.name,
       demo: true,
-      answers,
-      loc_lat: located ? building.lat + jitter() : null,
-      loc_lng: located ? building.lng + jitter() : null,
-      loc_acc: located ? 10 + Math.random() * 40 : null,
-      loc_at: located ? new Date().toISOString() : null
+      plan: plan[i],
+      loc_lat: building.lat + jitter(),
+      loc_lng: building.lng + jitter(),
+      loc_acc: 8 + Math.random() * 30,
+      loc_at: new Date(Date.now() - Math.random() * 90_000).toISOString()
     }
   })
   await sql(
@@ -124,29 +149,31 @@ async function seedDemo(req: VercelRequest) {
     [JSON.stringify(devices)]
   )
 
-  // If an alert is live, ~70% of demo students respond so the tracker has something to show
+  // If an alert is live: most are safe, a few need help, a few have been reached by security
   let responses = 0
   if (alert) {
+    const notes = shuffle(HELP_NOTES)
     const checkins = devices
-      .filter((d) => d.answers)
-      .map((d) => {
-        const b = BUILDINGS.find((x) => x.name === d.building)!
-        const help = Math.random() < 0.12
+      .filter((d) => d.plan !== 'none')
+      .map((d, i) => {
+        const help = d.plan !== 'safe'
         return {
           alert_id: alert.id,
           device_id: d.id,
           status: help ? 'help' : 'safe',
-          note: help ? pick(HELP_NOTES) : null,
-          lat: b.lat + jitter(),
-          lng: b.lng + jitter(),
-          accuracy: 8 + Math.random() * 30
+          note: help ? notes[i % notes.length] : null,
+          lat: d.loc_lat,
+          lng: d.loc_lng,
+          accuracy: d.loc_acc,
+          handled: d.plan === 'handled'
         }
       })
     responses = checkins.length
     await sql(
-      `INSERT INTO checkins (alert_id, device_id, status, note, lat, lng, accuracy)
+      `INSERT INTO checkins (alert_id, device_id, status, note, lat, lng, accuracy, handled)
        SELECT * FROM json_to_recordset($1::json)
-         AS x(alert_id INT, device_id TEXT, status TEXT, note TEXT, lat FLOAT8, lng FLOAT8, accuracy FLOAT8)`,
+         AS x(alert_id INT, device_id TEXT, status TEXT, note TEXT, lat FLOAT8, lng FLOAT8, accuracy FLOAT8,
+              handled BOOLEAN)`,
       [JSON.stringify(checkins)]
     )
   }

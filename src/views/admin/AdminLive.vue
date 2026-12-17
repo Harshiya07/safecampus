@@ -448,7 +448,7 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
           a demo.
         </p>
       </div>
-      <button class="btn btn--sm" :disabled="busy" @click="seed">Add 48 demo students</button>
+      <button class="btn btn--sm" :disabled="busy" @click="seed">Add 47 demo students</button>
       <button class="btn btn--sm" @click="clearDemo">Clear demo data</button>
     </section>
 

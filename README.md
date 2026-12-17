@@ -49,16 +49,16 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 ### Control room (`/#/admin`)
 
-|                             |                                                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Compose**                 | Six templates (Fire, Earthquake, Lockdown, Medical, Weather, Drill), severity, target zone, and a live lock-screen preview.      |
-| **Live tracker**            | Safe / Need help / No response / % accounted for, a stopwatch since the alert went out, and a status bar. Refreshes every 4 s.   |
-| **Campus map**              | Every student as one dot coloured by status, with a key and counts; help and SOS pins pulse. _Locate_ flies the map to a person. |
-| **Help queue**              | Help requests + SOS presses, newest first, with note, photo and _Mark handled_.                                                  |
-| **By building / roll call** | Per-building breakdown plus a searchable, filterable list of every student.                                                      |
-| **All clear**               | Resolves the alert and pushes an "All clear" notification.                                                                       |
-| **History**                 | Past alerts with response counts and how long each stayed open.                                                                  |
-| **Demo tools**              | Adds 48 fake students (about 70% respond) so the tracker looks realistic in a demo.                                              |
+|                             |                                                                                                                                                       |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Compose**                 | Six templates (Fire, Earthquake, Lockdown, Medical, Weather, Drill), severity, target zone, and a live lock-screen preview.                           |
+| **Live tracker**            | Safe / Need help / No response / % accounted for, a stopwatch since the alert went out, and a status bar. Refreshes every 4 s.                        |
+| **Campus map**              | Every student as one dot coloured by status, with a key and counts; help and SOS pins pulse. _Locate_ flies the map to a person.                      |
+| **Help queue**              | Help requests + SOS presses, newest first, with note, photo and _Mark handled_.                                                                       |
+| **By building / roll call** | Per-building breakdown plus a searchable, filterable list of every student.                                                                           |
+| **All clear**               | Resolves the alert and pushes an "All clear" notification.                                                                                            |
+| **History**                 | Past alerts with response counts and how long each stayed open.                                                                                       |
+| **Demo tools**              | Adds 47 demo students, each on the map (most safe, a few needing help or handled, the rest not yet replied) so the tracker looks realistic in a demo. |
 
 ---
 
@@ -147,7 +147,7 @@ To test on your phone, open the dev server's network URL. Geolocation and push n
 ## Demo script (2 minutes)
 
 1. On your phone, open the site → register → **Allow** notifications → _Add to Home Screen_.
-2. On a laptop, open `/#/admin` → **Add 48 demo students**.
+2. On a laptop, open `/#/admin` → **Add 47 demo students**.
 3. **New alert → Fire → Send.** The phone buzzes with the app closed.
 4. On the phone, tap **I need help**, add a note and a photo. On the laptop, the pin pulses on the map and the request appears in the help queue.
 5. Click **Locate** → **Photo** → **Handled** → **All clear**.
