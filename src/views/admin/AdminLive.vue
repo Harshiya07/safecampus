@@ -32,6 +32,7 @@ const queue = computed(() => {
     .filter((p) => p.state === 'help' && p.checkin)
     .map((p) => ({
       key: `c${p.checkin!.id}`,
+      pin: `d${p.id}`,
       id: p.checkin!.id,
       kind: 'help' as const,
       name: p.name,
@@ -46,6 +47,7 @@ const queue = computed(() => {
     }))
   const sos = (admin.data?.sos ?? []).map((x) => ({
     key: `s${x.id}`,
+    pin: `d${x.device_id}`,
     id: x.id,
     kind: 'sos' as const,
     name: x.name,
@@ -64,45 +66,68 @@ const queue = computed(() => {
 /** People who haven't answered but whose phone sent its location automatically */
 const located = computed(() => (s.value?.people ?? []).filter((p) => p.state === 'pending' && p.loc_lat != null))
 
-/** No alert live: everyone's last known location */
-const everyone = computed(() =>
-  live.value ? [] : (admin.data?.devices ?? []).filter((d) => d.loc_lat != null && d.loc_lng != null)
-)
+/**
+ * One pin per person. Their check-in, SOS and automatic location updates can
+ * each carry a GPS fix; the pin sits at the newest one and takes the most
+ * urgent colour (SOS > help > no reply > safe).
+ */
+const RANK = { sos: 4, help: 3, pending: 2, safe: 1, person: 0 } as const
+type Tone = keyof typeof RANK
 
-const points = computed<MapPoint[]>(() => [
-  ...everyone.value.map((d) => ({
-    id: `d${d.id}`,
-    lat: d.loc_lat!,
-    lng: d.loc_lng!,
-    tone: 'person' as const,
-    label: `${d.name} · ${d.building} · seen ${timeAgo(d.loc_at!, now.value)}`
-  })),
-  ...located.value.map((p) => ({
-    id: `d${p.id}`,
-    lat: p.loc_lat!,
-    lng: p.loc_lng!,
-    tone: 'pending' as const,
-    label: `${p.name} · no reply · auto-located`
-  })),
-  ...(s.value?.people ?? [])
-    .filter((p) => p.checkin?.lat != null)
-    .map((p) => ({
-      id: `c${p.checkin!.id}`,
-      lat: p.checkin!.lat!,
-      lng: p.checkin!.lng!,
-      tone: p.state === 'safe' ? ('safe' as const) : ('help' as const),
-      label: `${p.name} · ${p.state}`
-    })),
-  ...(admin.data?.sos ?? [])
-    .filter((x) => x.lat != null)
-    .map((x) => ({
-      id: `s${x.id}`,
-      lat: x.lat!,
-      lng: x.lng!,
-      tone: 'sos' as const,
-      label: `SOS · ${x.name}`
+const points = computed<MapPoint[]>(() => {
+  const byPerson = new Map<
+    string,
+    { name: string; lat: number; lng: number; at: number; tone: Tone; tags: Set<string> }
+  >()
+  const add = (
+    id: string,
+    name: string,
+    lat: number | null | undefined,
+    lng: number | null | undefined,
+    at: string | null | undefined,
+    tone: Tone,
+    tag: string
+  ) => {
+    let pin = byPerson.get(id)
+    if (!pin) byPerson.set(id, (pin = { name, lat: NaN, lng: NaN, at: -Infinity, tone, tags: new Set() }))
+    if (RANK[tone] > RANK[pin.tone]) pin.tone = tone
+    pin.tags.add(tag)
+    const t = at ? +new Date(at) : 0
+    if (lat != null && lng != null && t >= pin.at) Object.assign(pin, { lat, lng, at: t })
+  }
+
+  for (const d of admin.data?.devices ?? []) {
+    if (d.loc_lat != null && !live.value) add(d.id, d.name, d.loc_lat, d.loc_lng, d.loc_at, 'person', `${d.building}`)
+  }
+  for (const p of s.value?.people ?? []) {
+    if (p.state === 'pending' && p.loc_lat != null)
+      add(p.id, p.name, p.loc_lat, p.loc_lng, p.loc_at, 'pending', 'no reply · auto-located')
+    if (p.checkin)
+      add(
+        p.id,
+        p.name,
+        p.checkin.lat,
+        p.checkin.lng,
+        p.checkin.updated_at,
+        p.state === 'safe' ? 'safe' : 'help',
+        p.state
+      )
+    // A person who answered still shares their location; use it if it's newer than the answer
+    if (p.checkin && p.loc_lat != null)
+      add(p.id, p.name, p.loc_lat, p.loc_lng, p.loc_at, p.state === 'safe' ? 'safe' : 'help', p.state)
+  }
+  for (const x of admin.data?.sos ?? []) add(x.device_id, x.name, x.lat, x.lng, x.created_at, 'sos', 'SOS')
+
+  return [...byPerson]
+    .filter(([, pin]) => Number.isFinite(pin.lat))
+    .map(([id, pin]) => ({
+      id: `d${id}`,
+      lat: pin.lat,
+      lng: pin.lng,
+      tone: pin.tone,
+      label: `${pin.name} · ${[...pin.tags].join(' · ')} · located ${timeAgo(new Date(pin.at).toISOString(), now.value)}`
     }))
-])
+})
 
 const people = computed(() => {
   const q = search.value.toLowerCase()
@@ -242,7 +267,7 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
             <p class="mono muted small">{{ q.roll }} · {{ q.building }} · {{ timeAgo(q.at, now) }}</p>
             <p v-if="q.note" class="note">“{{ q.note }}”</p>
             <div class="row wrap">
-              <button v-if="q.lat != null" class="btn btn--sm" @click="focus = q.key">
+              <button v-if="q.lat != null" class="btn btn--sm" @click="focus = q.pin">
                 <Icon name="pin" size="14" /> Locate
               </button>
               <button v-if="q.hasPhoto" class="btn btn--sm" @click="viewPhoto(q.id)">
