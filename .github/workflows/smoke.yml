@@ -1,21 +1,47 @@
 name: Post-deploy smoke test
 
-# Vercel reports each deployment to GitHub; this runs against the URL it just deployed.
-on: deployment_status
+# Every push to main is deployed to production by Vercel's Git integration.
+# This waits until production is serving *this* commit, then checks it end to end.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  PROD_URL: https://safecampus-omega.vercel.app
 
 jobs:
   smoke:
-    if: github.event.deployment_status.state == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - name: Wait for Vercel to deploy ${{ github.sha }}
+        run: |
+          for i in $(seq 1 40); do
+            live=$(curl -s "$PROD_URL/api/health" | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
+            echo "attempt $i: live commit = ${live:-unknown}"
+            if [ "$live" = "$GITHUB_SHA" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "Production never served $GITHUB_SHA"; exit 1
+
       - name: App shell is served
-        run: curl --fail --silent --show-error "${{ github.event.deployment_status.environment_url }}/" -o /dev/null
+        run: curl --fail --silent --show-error "$PROD_URL/" -o /dev/null
 
       - name: API and database are healthy
         run: |
-          body=$(curl --fail --silent --show-error "${{ github.event.deployment_status.environment_url }}/api/health")
+          body=$(curl --fail --silent --show-error "$PROD_URL/api/health")
           echo "$body"
           echo "$body" | grep -q '"ok":true'
+          echo "$body" | grep -q '"storage":"postgres"'
+
+      - name: Public alerts endpoint responds
+        run: curl --fail --silent --show-error "$PROD_URL/api/alerts?active=1" -o /dev/null
+
+      - name: Admin endpoints reject a wrong passcode
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'x-admin-key: wrong' "$PROD_URL/api/tracker")
+          echo "status $code"; [ "$code" = "401" ]
 
       - name: Service worker is published
-        run: curl --fail --silent --show-error "${{ github.event.deployment_status.environment_url }}/sw.js" -o /dev/null
+        run: curl --fail --silent --show-error "$PROD_URL/sw.js" -o /dev/null

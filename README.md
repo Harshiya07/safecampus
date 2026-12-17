@@ -121,8 +121,9 @@ Dark ink background with slow-moving colored light underneath. Panels work like 
               └─ main         → production deployment
                        │
                        └─► GitHub Actions: post-deploy smoke test (.github/workflows/smoke.yml)
-                             runs on Vercel's deployment_status event against the URL just deployed:
-                             app shell 200 · /api/health ok (DB reachable) · service worker published
+                             waits until /api/health reports this commit as live, then checks:
+                             app shell · API + Postgres healthy · public alerts endpoint ·
+                             admin endpoints reject a bad passcode · service worker published
 ```
 
 Run the same checks locally with `npm run ci`.
