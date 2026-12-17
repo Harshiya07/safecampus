@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
 import { compressImage } from '@/lib/device-features'
 
@@ -8,6 +8,10 @@ defineProps<{ busy: boolean }>()
 const note = ref('')
 const photo = ref<string>()
 const fileInput = ref<HTMLInputElement>()
+const noteInput = ref<HTMLTextAreaElement>()
+
+// `autofocus` is ignored on elements inserted after page load, so focus explicitly
+onMounted(() => noteInput.value?.focus())
 
 async function onFile(e: Event) {
   const file = (e.target as HTMLInputElement).files?.[0]
@@ -37,11 +41,11 @@ async function onFile(e: Event) {
       <label class="field"
         ><span>What’s happening?</span>
         <textarea
+          ref="noteInput"
           v-model="note"
           class="input"
           maxlength="300"
           placeholder="e.g. 2nd floor, room 214 — door is jammed"
-          autofocus
         />
       </label>
       <div class="row">
