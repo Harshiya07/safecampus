@@ -270,10 +270,38 @@ export const useStudent = defineStore('student', () => {
     const pos = recent ?? (await getPosition(2500))
     const loc = pos ? { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy } : {}
     const r = await withRegistration(() =>
-      sendOrQueue('/api/checkins', { deviceId, alertId: null, status: 'sos', note, ...loc })
+      sendOrQueue<Checkin & { alertCheckin?: Checkin | null }>('/api/checkins', {
+        deviceId,
+        alertId: null,
+        status: 'sos',
+        note,
+        ...loc
+      })
     )
     queued.value = outbox.size()
     lastSos.value = { at: Date.now(), queued: !r.sent }
+    // During a live alert the SOS also counts as "I need help" (the server records it)
+    const a = current.value
+    if (a) {
+      rescue.value = null
+      mine.value[a.id] =
+        r.sent && r.data.alertCheckin
+          ? r.data.alertCheckin
+          : {
+              id: -1,
+              alert_id: a.id,
+              device_id: deviceId,
+              status: 'help',
+              note: 'SOS',
+              lat: pos?.lat ?? null,
+              lng: pos?.lng ?? null,
+              accuracy: pos?.accuracy ?? null,
+              handled: false,
+              has_photo: false,
+              updated_at: new Date().toISOString(),
+              queued: !r.sent
+            }
+    }
     // Then refine with a fresh GPS fix in the background
     if (recent) shareLocation().catch(() => {})
   }

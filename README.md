@@ -30,22 +30,22 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
   - a full-screen **red emergency screen over the lock screen**, with alarm sound and vibration, for critical and warning alerts
   - **I'm safe / I need help** buttons on the lock screen and in the notification, so you can answer without unlocking
   - reminders, location sharing and "All clear" even when the app is closed
-- **Instant SOS confirmation.** It uses the location already shared instead of waiting for a fresh GPS fix.
+- **SOS means unsafe, instantly.** Pressing SOS during a live alert automatically marks the person as **needing help** (even if they had tapped "I'm safe"), so they turn red in the numbers, the roll call, the help queue and on the map. Confirmation is instant: it uses the location already shared instead of waiting for a fresh GPS fix.
 - **Glass dropdowns and lists everywhere**, replacing the browser's default select menu.
 
 ## What it does
 
 ### Student app (`/`)
 
-|                          |                                                                                                                                                                                                          |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **20-second onboarding** | Name, roll number, hostel/block. Stored against an anonymous device ID; no password.                                                                                                                     |
-| **Live alert ticket**    | Severity stripe, zone, time. Alerts aimed at another building aren't shown.                                                                                                                              |
-| **One-tap check-in**     | _I'm safe_ / _I need help_. GPS location is attached **only at the moment you answer**. You can change your answer.                                                                                      |
-| **Help request**         | A note plus an optional camera photo, compressed on the device to about 100 KB before upload.                                                                                                            |
-| **Hold-to-SOS**          | A press-and-hold button (1.6 s, so it can't be triggered by accident in a pocket). Sends name, building and live location even when no alert is active. Also works from the keyboard (hold Space/Enter). |
-| **Offline outbox**       | No signal? The check-in is saved locally and sent automatically on the next sync.                                                                                                                        |
-| **Push notifications**   | Web Push (VAPID) through a service worker: alerts arrive on the lock screen with the app closed. Critical alerts stay on screen until dismissed.                                                         |
+|                          |                                                                                                                                                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **20-second onboarding** | Name, roll number, hostel/block. Stored against an anonymous device ID; no password.                                                                                                                                                                        |
+| **Live alert ticket**    | Severity stripe, zone, time. Alerts aimed at another building aren't shown.                                                                                                                                                                                 |
+| **One-tap check-in**     | _I'm safe_ / _I need help_. GPS location is attached **only at the moment you answer**. You can change your answer.                                                                                                                                         |
+| **Help request**         | A note plus an optional camera photo, compressed on the device to about 100 KB before upload.                                                                                                                                                               |
+| **Hold-to-SOS**          | A press-and-hold button (1.6 s, so it can't be triggered by accident in a pocket). Sends name, building and live location even when no alert is active; during an alert it also marks you as needing help. Also works from the keyboard (hold Space/Enter). |
+| **Offline outbox**       | No signal? The check-in is saved locally and sent automatically on the next sync.                                                                                                                                                                           |
+| **Push notifications**   | Web Push (VAPID) through a service worker: alerts arrive on the lock screen with the app closed. Critical alerts stay on screen until dismissed.                                                                                                            |
 
 ### Control room (`/#/admin`)
 
@@ -54,7 +54,7 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 | **Compose**                 | Six templates (Fire, Earthquake, Lockdown, Medical, Weather, Drill), severity, target zone, and a live lock-screen preview.                           |
 | **Live tracker**            | Safe / Need help / No response / % accounted for, a stopwatch since the alert went out, and a status bar. Refreshes every 4 s.                        |
 | **Campus map**              | Every student as one dot coloured by status, with a key and counts; help and SOS pins pulse. _Locate_ flies the map to a person.                      |
-| **Help queue**              | Help requests + SOS presses, newest first, with note, photo and _Mark handled_.                                                                       |
+| **Help queue**              | Help requests + SOS presses (one entry per person), newest first, with note, photo and _Mark handled_.                                                |
 | **By building / roll call** | Per-building breakdown plus a searchable, filterable list of every student.                                                                           |
 | **All clear**               | Resolves the alert and pushes an "All clear" notification.                                                                                            |
 | **History**                 | Past alerts with response counts and how long each stayed open.                                                                                       |
@@ -101,7 +101,7 @@ No UI kit: every component (SOS button, stat tiles, alert ticket, map, sheets) i
 
 **Design decisions worth talking about**
 
-- **One check-in per student per alert** is enforced in the database with a partial unique index `(alert_id, device_id) WHERE alert_id IS NOT NULL`. Changing your answer is an upsert, not a new row. SOS rows have `alert_id = NULL`, so a student can raise as many as they need.
+- **One check-in per student per alert** is enforced in the database with a partial unique index `(alert_id, device_id) WHERE alert_id IS NOT NULL`. Changing your answer is an upsert, not a new row. SOS rows have `alert_id = NULL`, so a student can raise as many as they need; during a live alert an SOS also upserts the student's check-in for that alert to `help`, and marking either one handled handles both.
 - **The server returns raw rows; the client computes the summaries.** `summarize()` is a pure, unit-tested function: scope = everyone in the alert's zone, plus anyone outside it who answered anyway.
 - **Polling instead of WebSockets.** Serverless functions can't hold sockets open. 4–5 s polling plus push for the urgent part is simple and reliable at campus scale.
 - **Device features degrade gracefully:** no GPS → check-in still sends; no push support → in-app notification; no network → outbox.

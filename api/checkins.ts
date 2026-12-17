@@ -39,7 +39,21 @@ export default route({
          VALUES (NULL, $1, 'sos', $2, $3, $4, $5, $6) RETURNING ${PUBLIC_COLS}`,
         [deviceId, note, ...loc, photo]
       )
-      return row
+      // During a live alert, SOS also marks this person as needing help in the roll call
+      // (overriding an earlier "I'm safe"), so every count, list and map shows them red
+      const [alertCheckin] = await sql(
+        `INSERT INTO checkins (alert_id, device_id, status, note, lat, lng, accuracy)
+         SELECT a.id, $1, 'help', $2, $3, $4, $5 FROM alerts a
+         WHERE a.status = 'active' ORDER BY a.created_at DESC LIMIT 1
+         ON CONFLICT (alert_id, device_id) WHERE alert_id IS NOT NULL DO UPDATE SET
+           status = 'help', note = EXCLUDED.note,
+           lat = COALESCE(EXCLUDED.lat, checkins.lat), lng = COALESCE(EXCLUDED.lng, checkins.lng),
+           accuracy = COALESCE(EXCLUDED.accuracy, checkins.accuracy),
+           handled = FALSE, confirmed_at = NULL, nudged_at = NULL, updated_at = now()
+         RETURNING ${PUBLIC_COLS}`,
+        [deviceId, note && note !== 'SOS button' ? `SOS · ${note}` : 'SOS', ...loc]
+      )
+      return { ...row, alertCheckin: alertCheckin ?? null }
     }
 
     // "I'm safe" also closes any help request / SOS that security has handled
@@ -83,7 +97,10 @@ export default route({
     return row
   },
 
-  /** Admin marks a help request / SOS as handled. */
+  /**
+   * Admin marks a help request / SOS as handled. Security has reached the person, so their
+   * other open requests from the last day (an SOS and its roll-call entry) are handled too.
+   */
   PATCH: async (req) => {
     requireAdmin(req)
     const [row] = await sql(
@@ -91,6 +108,12 @@ export default route({
       [int(req.query.id)]
     )
     if (!row) throw new HttpError(404, 'Not found')
+    await sql(
+      `UPDATE checkins SET handled = TRUE, nudged_at = NULL, updated_at = now()
+       WHERE device_id = $1 AND id <> $2 AND NOT handled AND status IN ('help', 'sos')
+         AND created_at > now() - interval '24 hours'`,
+      [row.device_id, row.id]
+    )
     return row
   }
 })

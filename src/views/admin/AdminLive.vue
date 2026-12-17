@@ -61,7 +61,11 @@ const queue = computed(() => {
     lat: x.lat,
     lng: x.lng
   }))
-  return [...sos, ...help].sort((a, b) => Number(a.handled) - Number(b.handled) || +new Date(b.at) - +new Date(a.at))
+  // Someone who pressed SOS appears once, as the SOS (their roll-call entry says "SOS" too)
+  const sosBy = new Set(sos.map((x) => x.pin))
+  return [...sos, ...help.filter((h) => !sosBy.has(h.pin))].sort(
+    (a, b) => Number(a.handled) - Number(b.handled) || +new Date(b.at) - +new Date(a.at)
+  )
 })
 
 /** People who haven't answered but whose phone sent its location automatically */
