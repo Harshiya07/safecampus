@@ -34,8 +34,13 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 ## Screenshots
 
-| Onboarding                                       | Live alert                             | Help request                                     | Help sent                                      |
-| ------------------------------------------------ | -------------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
+| Sign in                                    | Live alert                             | Help request                                     | Help sent                                      |
+| ------------------------------------------ | -------------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
+| ![Sign in](docs/screenshots/0-sign-in.jpg) | ![Alert](docs/screenshots/3-alert.jpg) | ![Help sheet](docs/screenshots/4-help-sheet.jpg) | ![Help sent](docs/screenshots/5-help-sent.jpg) |
+
+![Control room: live roll call, map and help queue](docs/screenshots/6-control-room.jpg)
+
+------------------------------------------------ | -------------------------------------- | ------------------------------------------------ | ---------------------------------------------- |
 | ![Onboarding](docs/screenshots/1-onboarding.jpg) | ![Alert](docs/screenshots/3-alert.jpg) | ![Help sheet](docs/screenshots/4-help-sheet.jpg) | ![Help sent](docs/screenshots/5-help-sent.jpg) |
 
 ---
@@ -85,11 +90,9 @@ When something happens on campus (a fire, a lockdown, flooding, a drill), securi
 
 No UI kit: every component (SOS button, stat tiles, alert ticket, map, sheets) is hand-built on a small CSS design system.
 
-### Design: "mirror morphism"
+### Design: colourful neumorphism
 
-Dark ink background with slow-moving colored light underneath. Panels work like smoked mirrors: blurred glass (`backdrop-filter`), a hard specular highlight on the top edge (`inset 0 1px 0`) and a diagonal reflection streak (`::before`). The primary button looks like polished chrome. The background light turns **red while a critical alert is live**. Type: Bricolage Grotesque (display), IBM Plex Sans (body), IBM Plex Mono (data). Respects `prefers-reduced-motion`.
-
----
+A soft-UI system on one lavender-grey surface (`src/styles/base.css`). Panels are pushed _out_ of the surface (white light from the top-left, a violet-grey shadow to the bottom-right) and inputs are pressed _into_ it. Buttons press in when tapped. Colour always means something: green = safe, red = needs help / SOS, orange = handled by security but not yet confirmed safe, yellow = no reply, blue = info. Stat tiles, status cards and the alert card are tinted in their colour, and soft warm light sits at the edges so the screen never reads as flat white. The **SOS button keeps the original dark glass card**, so the one control that must never be missed looks different from everything else. During a critical alert the whole surface warms to red with a pulsing edge. Type: Manrope (UI), IBM Plex Mono (data). Respects `prefers-reduced-motion`.
 
 ## Architecture
 

@@ -191,7 +191,14 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
     <p v-if="admin.error" class="chip chip--critical">{{ admin.error }}</p>
 
     <!-- Header -->
-    <header v-if="alert" class="mirror pad head" :class="`head--${alert.severity}`">
+    <header
+      v-if="alert"
+      class="mirror pad head tinted"
+      :class="[
+        `head--${alert.severity}`,
+        alert.severity === 'critical' ? 'tone-help' : alert.severity === 'warning' ? 'tone-warn' : 'tone-info'
+      ]"
+    >
       <div class="stack tight">
         <div class="row wrap">
           <span class="chip" :class="live ? `chip--${alert.severity} chip--live` : 'chip--muted'">{{
@@ -414,7 +421,10 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
   grid-template-columns: 1fr auto;
   gap: 18px;
   align-items: center;
-  border-left: 4px solid var(--tone, var(--muted));
+  box-shadow:
+    inset 6px 0 0 var(--tone, var(--muted)),
+    9px 9px 20px color-mix(in srgb, var(--tone) 22%, var(--lo)),
+    -9px -9px 20px var(--hi);
 }
 .head--critical {
   --tone: var(--help);
@@ -459,7 +469,8 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
   height: 10px;
   border-radius: 99px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
 }
 .mini {
   height: 6px;
@@ -510,18 +521,22 @@ section > h2 {
 .item {
   padding: 12px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
   display: grid;
   gap: 6px;
 }
+.item {
+  border-left: 4px solid var(--help);
+}
 .item.done {
-  opacity: 0.85;
-  border-color: color-mix(in srgb, var(--handled) 45%, transparent);
+  border-left-color: var(--handled);
+  background: color-mix(in srgb, var(--handled) 9%, var(--bg));
 }
 .note {
   font-size: 14px;
-  color: #e3d6d4;
+  color: var(--text);
+  font-weight: 600;
 }
 .tbl .w {
   width: 32%;
@@ -540,8 +555,8 @@ section > h2 {
   display: flex;
   padding: 3px;
   border-radius: 99px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: var(--inset-sm);
 }
 .seg button {
   border: 0;
@@ -554,8 +569,10 @@ section > h2 {
   text-transform: capitalize;
 }
 .seg .on {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  background: linear-gradient(145deg, #ffa040, #ee6a00);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 2px 2px 6px rgba(238, 106, 0, 0.3);
 }
 .roster li {
   display: grid;
@@ -564,13 +581,13 @@ section > h2 {
   align-items: center;
   padding: 10px 14px;
   border-radius: 12px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: var(--bg-2);
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid rgba(156, 152, 182, 0.35);
   transition: background 0.15s ease;
 }
 .roster li:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  background: #f4f3f8;
 }
 .roster .nm {
   overflow: hidden;

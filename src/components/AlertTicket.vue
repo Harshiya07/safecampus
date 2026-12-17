@@ -21,32 +21,52 @@ defineProps<{ alert: Alert }>()
 </template>
 
 <style scoped>
+/* The one loud thing on screen: a raised card filled with the severity colour */
 .ticket {
   display: grid;
-  grid-template-columns: 10px 1fr;
+  grid-template-columns: 12px 1fr;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(140deg, var(--a), var(--b));
+  box-shadow:
+    10px 10px 24px color-mix(in srgb, var(--b) 40%, transparent),
+    -8px -8px 18px var(--hi),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .stripe {
-  background: repeating-linear-gradient(-45deg, var(--tone) 0 8px, rgba(0, 0, 0, 0.5) 8px 16px);
-  opacity: 0.9;
+  background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.85) 0 8px, rgba(0, 0, 0, 0.28) 8px 16px);
 }
 .ticket--critical {
-  --tone: var(--help);
+  --a: #ff4d2e;
+  --b: #c8150c;
 }
 .ticket--warning {
-  --tone: var(--warn);
+  --a: #ffc93d;
+  --b: #f07a00;
 }
 .ticket--info {
-  --tone: var(--info);
+  --a: #6c9cff;
+  --b: #2f5fd0;
+}
+.ticket .chip {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.ticket .muted {
+  color: rgba(255, 255, 255, 0.82);
 }
 .body {
   padding: 18px 20px 20px;
 }
 h2 {
   font-size: clamp(24px, 6vw, 32px);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
 }
 .msg {
-  color: #cfd8e1;
+  color: rgba(255, 255, 255, 0.95);
   font-size: 16px;
+  font-weight: 600;
 }
 .small {
   font-size: 12px;

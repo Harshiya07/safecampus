@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="sc_ink">#0B0F14</color>
+    <!-- App surface, same as the bg colour in src/styles/base.css -->
+    <color name="sc_ink">#E6E5ED</color>
+    <!-- Launcher icon background stays dark, same as the web app icon -->
+    <color name="sc_icon_bg">#0B0F14</color>
 </resources>

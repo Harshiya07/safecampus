@@ -8,7 +8,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="tile mirror" :class="tone && `tile--${tone}`">
+  <div class="tile mirror" :class="tone && [`tile--${tone}`, 'tinted', `tone-${tone}`]">
     <span class="eyebrow">{{ label }}</span>
     <span class="num">{{ value }}</span>
     <span v-if="hint" class="hint mono">{{ hint }}</span>
@@ -27,9 +27,9 @@ defineProps<{
   position: absolute;
   left: 18px;
   top: 0;
-  width: 28px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
+  width: 34px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
   background: var(--tone, var(--muted));
 }
 .tile--safe {
@@ -52,6 +52,9 @@ defineProps<{
 }
 .tile--help .num {
   color: var(--help);
+}
+.tile[class*='tile--'] .num {
+  color: color-mix(in srgb, var(--tone) 88%, #000);
 }
 .hint {
   font-size: 11px;

@@ -113,9 +113,9 @@ h1 {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.25);
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: var(--inset);
 }
 .seg button {
   border: 0;
@@ -127,8 +127,8 @@ h1 {
   cursor: pointer;
 }
 .seg button.on {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  background: linear-gradient(145deg, #ffa040, #ee6a00);
+  color: #fff;
+  box-shadow: 3px 3px 8px rgba(238, 106, 0, 0.3);
 }
 </style>

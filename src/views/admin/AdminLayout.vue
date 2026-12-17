@@ -88,12 +88,16 @@ nav,
 }
 .nav:hover {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
+  box-shadow: var(--inset-sm);
 }
 .nav--on {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  font-weight: 700;
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+}
+.nav--on :deep(svg) {
+  color: var(--accent);
 }
 .content {
   min-width: 0;

@@ -151,7 +151,9 @@ onBeforeUnmount(close)
   transition: transform 0.18s ease;
 }
 .gs-trigger.open {
-  border-color: rgba(140, 200, 255, 0.6);
+  box-shadow:
+    var(--inset),
+    0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 .gs-trigger.open svg {
   transform: rotate(180deg);
@@ -177,7 +179,8 @@ onBeforeUnmount(close)
   max-height: 320px;
   overflow-y: auto;
   border-radius: 16px;
-  background: rgba(16, 22, 30, 0.82);
+  background: var(--bg);
+  box-shadow: var(--raised);
   animation: drop 0.16s ease-out;
 }
 .gs-list.up {
@@ -198,9 +201,9 @@ onBeforeUnmount(close)
   font-size: 15px;
 }
 .gs-list li.active {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--bg);
   color: var(--text);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: var(--inset-sm);
 }
 .gs-list li.selected {
   color: var(--text);

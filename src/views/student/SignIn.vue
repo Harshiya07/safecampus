@@ -78,7 +78,7 @@ onBeforeUnmount(() => clearInterval(timer))
   <section class="signin stack">
     <div class="intro stack">
       <span class="eyebrow">Thapar Institute · Patiala</span>
-      <h1>When something happens on campus, you tap once and we know you’re okay.</h1>
+      <h1>When something happens on campus, you tap once and we know <span class="accent">you’re okay.</span></h1>
       <p class="muted">Sign in with your Thapar email. We’ll send you a 6-digit code.</p>
     </div>
 

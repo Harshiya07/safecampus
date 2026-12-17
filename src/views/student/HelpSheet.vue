@@ -67,7 +67,8 @@ async function onFile(e: Event) {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(5, 8, 12, 0.6);
+  background: rgba(52, 61, 70, 0.35);
+  backdrop-filter: blur(3px);
   display: grid;
   align-items: end;
   justify-items: center;
@@ -76,7 +77,8 @@ async function onFile(e: Event) {
   width: min(100%, 520px);
   padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
   border-radius: 26px 26px 0 0;
-  background: linear-gradient(160deg, rgba(40, 48, 60, 0.92), rgba(17, 23, 32, 0.96));
+  background: var(--bg);
+  box-shadow: 0 -12px 30px rgba(52, 61, 70, 0.18);
   animation: up 0.25s ease;
 }
 @keyframes up {
@@ -90,6 +92,6 @@ async function onFile(e: Event) {
   height: 46px;
   border-radius: 10px;
   object-fit: cover;
-  border: 1px solid var(--edge);
+  box-shadow: var(--raised-sm);
 }
 </style>

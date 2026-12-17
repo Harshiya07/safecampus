@@ -72,24 +72,26 @@ watch(
   height: 100%;
   min-height: 320px;
   border-radius: 16px;
-  background: #0e131a;
+  background: #e9e8ef;
 }
 :deep(.leaflet-container) {
   font-family: var(--body);
 }
-/* Dark map without an API key: invert the standard OSM tiles */
+/* Soft map without an API key: calm the standard OSM tiles so status pins stand out */
 :deep(.leaflet-tile-pane) {
-  filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(0.92) saturate(0.35);
+  filter: saturate(0.5) contrast(0.94) brightness(1.03);
 }
 :deep(.leaflet-tooltip) {
-  background: #111720;
+  background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--edge);
-  box-shadow: none;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: var(--raised-sm);
+  font-weight: 600;
   font-size: 12px;
 }
 :deep(.leaflet-control-attribution) {
-  background: rgba(11, 15, 20, 0.7);
+  background: rgba(230, 229, 237, 0.85);
   color: var(--faint);
   font-size: 10px;
 }
@@ -97,17 +99,17 @@ watch(
   color: var(--muted);
 }
 :deep(.leaflet-bar a) {
-  background: #111720;
+  background: var(--bg);
   color: var(--text);
-  border-color: var(--line);
+  border-color: rgba(156, 152, 182, 0.3);
 }
 :deep(.pin) {
   display: block;
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.3);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(52, 61, 70, 0.35);
 }
 :deep(.pin--safe) {
   background: var(--safe);

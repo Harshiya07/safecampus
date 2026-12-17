@@ -139,7 +139,7 @@ async function send() {
       <div class="phone">
         <div class="notch" />
         <p class="time mono">{{ new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }}</p>
-        <div class="notif mirror">
+        <div class="notif glass">
           <div class="row"><span class="appicon" /><span class="mono tiny muted">SAFECAMPUS · now</span></div>
           <b>{{ form.title || 'Your headline' }}</b>
           <p>{{ form.message || 'Your instructions appear here.' }}</p>
@@ -168,8 +168,8 @@ h1 {
   gap: 8px;
 }
 .tpl .on {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--accent);
+  box-shadow: var(--inset-sm);
 }
 .sev {
   border: 0;
@@ -187,29 +187,36 @@ h1 {
   min-width: 90px;
   text-align: center;
   padding: 10px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  border-radius: 14px;
   cursor: pointer;
   text-transform: capitalize;
-  font-weight: 600;
-  color: var(--muted);
+  font-weight: 700;
+  color: var(--tone-b);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+  transition: box-shadow 0.15s ease;
 }
 .opt:focus-within {
-  outline: 2px solid var(--info);
+  outline: 2px solid var(--accent);
 }
 .opt.on {
-  color: var(--text);
-  background: color-mix(in srgb, var(--tone) 22%, transparent);
-  border-color: var(--tone);
+  color: #fff;
+  background: linear-gradient(145deg, var(--tone-a), var(--tone-b));
+  box-shadow:
+    5px 5px 12px color-mix(in srgb, var(--tone-b) 35%, transparent),
+    -4px -4px 10px var(--hi);
 }
 .opt--critical {
-  --tone: var(--help);
+  --tone-a: #ff5a4a;
+  --tone-b: #d71f17;
 }
 .opt--warning {
-  --tone: var(--warn);
+  --tone-a: #ffc93d;
+  --tone-b: #e57800;
 }
 .opt--info {
-  --tone: var(--info);
+  --tone-a: #6c9cff;
+  --tone-b: #2f5fd0;
 }
 .preview {
   position: sticky;
@@ -221,11 +228,12 @@ h1 {
   height: 560px;
   border-radius: 44px;
   padding: 16px;
-  border: 1px solid var(--edge);
-  background: radial-gradient(120% 80% at 20% 0%, #1f4f45, #0b0f14 60%), #0b0f14;
+  color: #e9eef3;
+  background: radial-gradient(120% 80% at 20% 0%, #5a2a14, #12161c 60%), #12161c;
   box-shadow:
-    inset 0 0 0 6px #05070a,
-    0 30px 60px -30px #000;
+    inset 0 0 0 7px #2a2f37,
+    inset 0 0 0 9px #dcdbe4,
+    var(--raised);
   display: grid;
   align-content: start;
   gap: 14px;

@@ -95,7 +95,7 @@ async function fireSos(note?: string) {
       <!-- Location sharing, always visible while signed in -->
       <div
         class="locbar mirror"
-        :class="s.location === 'granted' || isNative ? 'locbar--on' : 'locbar--off'"
+        :class="s.location === 'granted' || isNative ? 'locbar--on tinted tone-safe' : 'locbar--off tinted tone-warn'"
         role="status"
       >
         <Icon name="pin" size="16" />
@@ -129,7 +129,12 @@ async function fireSos(note?: string) {
       </div>
 
       <!-- Security reached me: confirm I'm safe so they can close the case -->
-      <section v-if="s.rescue" class="mirror pad stack rescue" role="alert" aria-labelledby="rescue">
+      <section
+        v-if="s.rescue"
+        class="mirror pad stack rescue tinted tone-handled"
+        role="alert"
+        aria-labelledby="rescue"
+      >
         <h3 id="rescue">Are you safe now?</h3>
         <p class="muted">
           Security marked your {{ s.rescue.status === 'sos' ? 'SOS' : 'help request' }} as handled. Tap below once
@@ -170,7 +175,14 @@ async function fireSos(note?: string) {
           </p>
         </section>
 
-        <section v-else class="mirror pad status" :class="`status--${s.myCheckin.status}`">
+        <section
+          v-else
+          class="mirror pad status"
+          :class="[
+            `status--${s.myCheckin.status}`,
+            s.myCheckin.status === 'safe' ? 'tinted tone-safe' : 'tinted tone-help'
+          ]"
+        >
           <div class="row">
             <span class="badge" aria-hidden="true"
               ><Icon :name="s.myCheckin.status === 'safe' ? 'check' : 'lifebuoy'" size="26"
@@ -197,7 +209,7 @@ async function fireSos(note?: string) {
       </template>
 
       <!-- Calm state -->
-      <section v-else class="mirror pad calm">
+      <section v-else class="mirror pad calm tinted tone-safe">
         <span class="eyebrow">Status</span>
         <h2>All clear on campus.</h2>
         <p class="muted">
@@ -207,7 +219,7 @@ async function fireSos(note?: string) {
       </section>
 
       <!-- Android: background protection status -->
-      <section v-if="isNative && s.protection" class="mirror pad row notify">
+      <section v-if="isNative && s.protection" class="mirror pad row notify tinted tone-warn">
         <Icon name="bell" size="22" />
         <div class="grow">
           <template v-if="!s.protection.notifications || !s.protection.location">
@@ -244,7 +256,10 @@ async function fireSos(note?: string) {
       </section>
 
       <!-- Web: notifications -->
-      <section v-if="!isNative && s.push !== 'subscribed' && s.push !== 'granted'" class="mirror pad row notify">
+      <section
+        v-if="!isNative && s.push !== 'subscribed' && s.push !== 'granted'"
+        class="mirror pad row notify tinted tone-warn"
+      >
         <Icon name="bell" size="22" />
         <div class="grow">
           <b>{{ s.push === 'denied' ? 'Notifications are blocked' : 'Turn on emergency alerts' }}</b>
@@ -262,7 +277,7 @@ async function fireSos(note?: string) {
       </section>
 
       <!-- SOS -->
-      <section class="sos-zone mirror pad">
+      <section class="sos-zone glass pad">
         <div class="stack">
           <span class="eyebrow">Personal emergency</span>
           <h3>Need help right now?</h3>
@@ -311,21 +326,20 @@ async function fireSos(note?: string) {
   margin-bottom: 4px;
 }
 .mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, #1b2530, #0b0f14);
-  border: 1px solid var(--edge);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
 }
 .mark i {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 3px solid var(--safe);
-  box-shadow: 0 0 12px rgba(61, 220, 151, 0.5);
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 10px rgba(245, 40, 9, 0.45);
 }
 .hello p {
   font-size: 15px;
@@ -345,27 +359,37 @@ async function fireSos(note?: string) {
 }
 .answer {
   min-height: 132px;
-  border-radius: 20px;
-  border: 1px solid var(--edge);
+  border-radius: 22px;
+  border: 0;
   cursor: pointer;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 10px;
-  font: 700 18px/1 var(--display);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-  transition: transform 0.12s ease;
+  font: 800 18px/1 var(--display);
+  color: #fff;
+  background: linear-gradient(150deg, var(--a), var(--b));
+  box-shadow:
+    8px 8px 18px color-mix(in srgb, var(--b) 35%, transparent),
+    -7px -7px 16px var(--hi),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.15s ease;
 }
 .answer:active {
-  transform: scale(0.97);
+  transform: translateY(1px);
+  box-shadow:
+    inset 4px 4px 10px rgba(0, 0, 0, 0.25),
+    inset -3px -3px 8px rgba(255, 255, 255, 0.25);
 }
 .answer--safe {
-  background: linear-gradient(160deg, rgba(61, 220, 151, 0.38), rgba(61, 220, 151, 0.08));
-  color: #d9fff0;
+  --a: #34d892;
+  --b: #0b955a;
 }
 .answer--help {
-  background: linear-gradient(160deg, rgba(255, 90, 78, 0.4), rgba(255, 90, 78, 0.08));
-  color: #ffe1de;
+  --a: #ff6050;
+  --b: #d31c14;
 }
 .tiny {
   font-size: 12px;
@@ -385,12 +409,15 @@ async function fireSos(note?: string) {
   place-items: center;
   flex: none;
 }
+.badge {
+  background: var(--bg);
+  box-shadow: var(--raised-sm);
+}
 .status--safe .badge {
-  background: rgba(61, 220, 151, 0.2);
   color: var(--safe);
 }
-.status--help .badge {
-  background: rgba(255, 90, 78, 0.2);
+.status--help .badge,
+.status--sos .badge {
   color: var(--help);
 }
 .calm h2 {
@@ -413,16 +440,13 @@ async function fireSos(note?: string) {
   font-size: 20px;
 }
 .sent {
-  color: var(--help);
+  color: #ff8a80;
+}
+.calm h2 {
+  color: #18523a;
 }
 .sharing {
   color: var(--warn);
-}
-.rescue {
-  border-color: color-mix(in srgb, var(--handled) 55%, transparent);
-  box-shadow:
-    inset 4px 0 0 var(--handled),
-    0 0 28px color-mix(in srgb, var(--handled) 25%, transparent);
 }
 .rescue h3 {
   color: var(--handled);
@@ -436,11 +460,10 @@ async function fireSos(note?: string) {
   font-size: 13px;
 }
 .locbar--on {
-  color: #bff5dc;
+  color: #0d6b44;
 }
 .locbar--off {
-  color: #ffe1a8;
-  border-color: rgba(255, 196, 77, 0.35);
+  color: #7a5200;
 }
 .foot {
   display: flex;
