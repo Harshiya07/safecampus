@@ -67,7 +67,7 @@ async function onFile(e: Event) {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(52, 61, 70, 0.35);
+  background: color-mix(in srgb, var(--text) 30%, transparent);
   backdrop-filter: blur(3px);
   display: grid;
   align-items: end;
@@ -78,7 +78,7 @@ async function onFile(e: Event) {
   padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
   border-radius: 26px 26px 0 0;
   background: var(--bg);
-  box-shadow: 0 -12px 30px rgba(52, 61, 70, 0.18);
+  box-shadow: 0 -12px 30px var(--lo);
   animation: up 0.25s ease;
 }
 @keyframes up {

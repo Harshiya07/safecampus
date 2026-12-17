@@ -5,6 +5,7 @@ import App from './App.vue'
 import router from './router'
 import { isNative } from './lib/native'
 import './styles/base.css'
+import './lib/theme'
 
 createApp(App).use(createPinia()).use(router).mount('#app')
 

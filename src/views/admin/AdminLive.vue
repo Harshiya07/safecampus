@@ -284,10 +284,11 @@ const pct = (n: number) => (s.value?.total ? (n / s.value.total) * 100 : 0)
           <li v-for="q in queue" :key="q.key" class="item" :class="{ done: q.handled }">
             <div class="spread">
               <b>{{ q.name }}</b>
-              <span v-if="q.handled" class="chip chip--handled">handled · awaiting “I’m safe”</span>
+              <span v-if="q.handled" class="chip chip--handled">handled</span>
               <span v-else class="chip" :class="q.kind === 'sos' ? 'chip--sos' : 'chip--help'">{{ q.kind }}</span>
             </div>
             <p class="mono muted small">{{ q.roll }} · {{ q.building }} · {{ timeAgo(q.at, now) }}</p>
+            <p v-if="q.handled" class="mono small handled">Reached · waiting for them to tap “I’m safe”</p>
             <p v-if="q.note" class="note">“{{ q.note }}”</p>
             <div class="row wrap">
               <button v-if="q.lat != null" class="btn btn--sm" @click="focus = q.pin">
@@ -569,10 +570,10 @@ section > h2 {
   text-transform: capitalize;
 }
 .seg .on {
-  background: linear-gradient(145deg, #ffa040, #ee6a00);
-  color: #fff;
+  background: linear-gradient(145deg, var(--g-accent));
+  color: var(--on-fill);
   font-weight: 700;
-  box-shadow: 2px 2px 6px rgba(238, 106, 0, 0.3);
+  box-shadow: 2px 2px 6px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .roster li {
   display: grid;
@@ -582,12 +583,12 @@ section > h2 {
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--bg-2);
-  border-top: 1px solid rgba(255, 255, 255, 0.9);
-  border-bottom: 1px solid rgba(156, 152, 182, 0.35);
+  border-top: 1px solid var(--edge-hi);
+  border-bottom: 1px solid var(--edge-lo);
   transition: background 0.15s ease;
 }
 .roster li:hover {
-  background: #f4f3f8;
+  background: var(--bg-3);
 }
 .roster .nm {
   overflow: hidden;

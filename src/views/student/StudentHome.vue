@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
 import SosButton from '@/components/SosButton.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import AlertTicket from '@/components/AlertTicket.vue'
 import Onboarding from './Onboarding.vue'
 import SignIn from './SignIn.vue'
@@ -83,9 +84,12 @@ async function fireSos(note?: string) {
           <span class="eyebrow">{{ CAMPUS.name }}</span>
         </div>
       </div>
-      <span class="chip" :class="s.online ? 'chip--safe chip--live' : 'chip--warning'" :title="syncLabel">
-        {{ s.online ? 'live' : 'offline' }}
-      </span>
+      <div class="row">
+        <span class="chip" :class="s.online ? 'chip--safe chip--live' : 'chip--warning'" :title="syncLabel">
+          {{ s.online ? 'live' : 'offline' }}
+        </span>
+        <ThemeToggle />
+      </div>
     </header>
 
     <SignIn v-if="!s.user" />
@@ -158,7 +162,7 @@ async function fireSos(note?: string) {
       <template v-if="s.current">
         <AlertTicket :alert="s.current" />
 
-        <section v-if="!s.myCheckin" class="mirror pad stack" aria-labelledby="ask">
+        <section v-if="!s.myCheckin" class="mirror pad stack tinted tone-plum" aria-labelledby="ask">
           <h3 id="ask">Are you okay?</h3>
           <div class="answers">
             <button class="answer answer--safe" :disabled="busy" @click="answer('safe')">
@@ -339,7 +343,7 @@ async function fireSos(note?: string) {
   height: 16px;
   border-radius: 50%;
   border: 3px solid var(--accent);
-  box-shadow: 0 0 10px rgba(245, 40, 9, 0.45);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .hello p {
   font-size: 15px;
@@ -367,10 +371,10 @@ async function fireSos(note?: string) {
   justify-items: center;
   gap: 10px;
   font: 800 18px/1 var(--display);
-  color: #fff;
-  background: linear-gradient(150deg, var(--a), var(--b));
+  color: var(--on-fill);
+  background: linear-gradient(150deg, var(--g));
   box-shadow:
-    8px 8px 18px color-mix(in srgb, var(--b) 35%, transparent),
+    8px 8px 18px color-mix(in srgb, var(--g-shadow) 38%, transparent),
     -7px -7px 16px var(--hi),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition:
@@ -384,12 +388,12 @@ async function fireSos(note?: string) {
     inset -3px -3px 8px rgba(255, 255, 255, 0.25);
 }
 .answer--safe {
-  --a: #34d892;
-  --b: #0b955a;
+  --g: var(--g-safe);
+  --g-shadow: var(--safe);
 }
 .answer--help {
-  --a: #ff6050;
-  --b: #d31c14;
+  --g: var(--g-help);
+  --g-shadow: var(--help);
 }
 .tiny {
   font-size: 12px;
@@ -443,7 +447,7 @@ async function fireSos(note?: string) {
   color: #ff8a80;
 }
 .calm h2 {
-  color: #18523a;
+  color: var(--safe);
 }
 .sharing {
   color: var(--warn);
@@ -460,10 +464,10 @@ async function fireSos(note?: string) {
   font-size: 13px;
 }
 .locbar--on {
-  color: #0d6b44;
+  color: var(--safe);
 }
 .locbar--off {
-  color: #7a5200;
+  color: var(--warn);
 }
 .foot {
   display: flex;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import Icon from '@/components/Icon.vue'
+import ThemeToggle from '@/components/ThemeToggle.vue'
 import { useAdmin } from '@/stores/admin'
 import { CAMPUS } from '../../../shared/campus'
 
@@ -20,9 +21,12 @@ function logout() {
 
 <template>
   <div class="shell">
-    <aside class="side mirror">
+    <aside class="side mirror tinted tone-plum">
       <div class="brand">
-        <strong>SafeCampus</strong>
+        <div class="spread">
+          <strong>SafeCampus</strong>
+          <ThemeToggle />
+        </div>
         <span class="eyebrow">Control room · {{ CAMPUS.name }}</span>
       </div>
       <nav aria-label="Control room">

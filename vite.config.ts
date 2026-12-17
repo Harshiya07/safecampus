@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => {
           name: 'SafeCampus',
           short_name: 'SafeCampus',
           description: 'Campus emergency alerts and one-tap safety check-in.',
-          theme_color: '#e6e5ed',
-          background_color: '#e6e5ed',
+          theme_color: '#efe8da',
+          background_color: '#efe8da',
           display: 'standalone',
           start_url: '/',
           icons: [

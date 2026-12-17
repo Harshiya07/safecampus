@@ -191,7 +191,7 @@ h1 {
   cursor: pointer;
   text-transform: capitalize;
   font-weight: 700;
-  color: var(--tone-b);
+  color: var(--tone);
   background: var(--bg);
   box-shadow: var(--raised-sm);
   transition: box-shadow 0.15s ease;
@@ -200,23 +200,23 @@ h1 {
   outline: 2px solid var(--accent);
 }
 .opt.on {
-  color: #fff;
-  background: linear-gradient(145deg, var(--tone-a), var(--tone-b));
+  color: var(--on-fill);
+  background: linear-gradient(145deg, var(--g));
   box-shadow:
-    5px 5px 12px color-mix(in srgb, var(--tone-b) 35%, transparent),
+    5px 5px 12px color-mix(in srgb, var(--tone) 35%, transparent),
     -4px -4px 10px var(--hi);
 }
 .opt--critical {
-  --tone-a: #ff5a4a;
-  --tone-b: #d71f17;
+  --g: var(--g-help);
+  --tone: var(--help);
 }
 .opt--warning {
-  --tone-a: #ffc93d;
-  --tone-b: #e57800;
+  --g: var(--g-handled);
+  --tone: var(--handled);
 }
 .opt--info {
-  --tone-a: #6c9cff;
-  --tone-b: #2f5fd0;
+  --g: var(--g-info);
+  --tone: var(--info);
 }
 .preview {
   position: sticky;
@@ -232,7 +232,7 @@ h1 {
   background: radial-gradient(120% 80% at 20% 0%, #5a2a14, #12161c 60%), #12161c;
   box-shadow:
     inset 0 0 0 7px #2a2f37,
-    inset 0 0 0 9px #dcdbe4,
+    inset 0 0 0 9px var(--bg-3),
     var(--raised);
   display: grid;
   align-content: start;

@@ -54,7 +54,7 @@ defineProps<{
   color: var(--help);
 }
 .tile[class*='tile--'] .num {
-  color: color-mix(in srgb, var(--tone) 88%, #000);
+  color: var(--tone);
 }
 .hint {
   font-size: 11px;

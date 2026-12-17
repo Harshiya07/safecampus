@@ -127,8 +127,8 @@ h1 {
   cursor: pointer;
 }
 .seg button.on {
-  background: linear-gradient(145deg, #ffa040, #ee6a00);
-  color: #fff;
-  box-shadow: 3px 3px 8px rgba(238, 106, 0, 0.3);
+  background: linear-gradient(145deg, var(--g-accent));
+  color: var(--on-fill);
+  box-shadow: 3px 3px 8px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 </style>

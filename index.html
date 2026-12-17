@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#e6e5ed" />
+    <meta name="theme-color" content="#efe8da" />
+    <script>
+      // apply the saved theme before first paint (no flash)
+      try {
+        if (localStorage.getItem('sc_theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+      } catch {}
+    </script>
     <meta name="description" content="SafeCampus — campus emergency alerts and one-tap safety check-in." />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icon-192.png" />

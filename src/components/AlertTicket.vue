@@ -27,9 +27,9 @@ defineProps<{ alert: Alert }>()
   grid-template-columns: 12px 1fr;
   overflow: hidden;
   color: #fff;
-  background: linear-gradient(140deg, var(--a), var(--b));
+  background: linear-gradient(140deg, var(--g));
   box-shadow:
-    10px 10px 24px color-mix(in srgb, var(--b) 40%, transparent),
+    10px 10px 24px color-mix(in srgb, var(--g-shadow) 40%, transparent),
     -8px -8px 18px var(--hi),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
@@ -37,16 +37,16 @@ defineProps<{ alert: Alert }>()
   background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.85) 0 8px, rgba(0, 0, 0, 0.28) 8px 16px);
 }
 .ticket--critical {
-  --a: #ff4d2e;
-  --b: #c8150c;
+  --g: var(--g-alert);
+  --g-shadow: var(--help);
 }
 .ticket--warning {
-  --a: #ffc93d;
-  --b: #f07a00;
+  --g: var(--g-handled);
+  --g-shadow: var(--handled);
 }
 .ticket--info {
-  --a: #6c9cff;
-  --b: #2f5fd0;
+  --g: var(--g-info);
+  --g-shadow: var(--info);
 }
 .ticket .chip {
   color: #fff;
